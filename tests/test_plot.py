@@ -63,6 +63,7 @@ from zeta_explorer.plot import (
     plot_odd_effective,
     plot_odd_excision,
     plot_onelevel,
+    plot_pairs,
     plot_race,
     plot_rank_two,
     plot_rs_error,
@@ -635,3 +636,21 @@ def test_plot_search_panels(tmp_path):
     assert fig.axes[0].lines[1].get_ydata().tolist() == [4, 12]
     assert fig.axes[1].lines[0].get_ydata().tolist() == [0.01, 0.1]
     assert fig.axes[0].get_yscale() == "log"
+
+
+def test_plot_pairs(tmp_path):
+    h, n = 0.1, 30
+    x1 = (np.arange(n) + 0.5) * h
+    x2 = (np.arange(n) + 1.0) * h
+    S = np.sinc
+    w2 = ((1 - S(2 * x1))[:, None] * (1 - S(2 * x2))[None, :]
+          - (S(x1[:, None] - x2[None, :]) - S(x1[:, None] + x2[None, :])) ** 2)
+    rng = np.random.default_rng(1)
+    pairs = rng.uniform(0, 3, (200, 2))
+    first = rng.uniform(0.2, 1.5, 100)
+    band = np.linspace(0, 1, n)
+    fig = plot_pairs(h, w2, w2, pairs, 50, first, {"a": (band, band + 0.1), "b": (band, band)},
+                     band)
+    fig.savefig(tmp_path / "pairs.png")
+    labels = [t.get_text() for t in fig.axes[1].get_legend().get_texts()]
+    assert labels[-1] == f"data, {int(((pairs[:, 0] >= 0.8) & (pairs[:, 0] < 1.2)).sum())} pairs"

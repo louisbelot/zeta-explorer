@@ -2629,3 +2629,82 @@ def plot_search(size: list[tuple[int, int, int]], box: list[tuple[int, float]],
         _style(ax)
     fig.tight_layout()
     return fig
+
+
+def plot_pairs(
+    h: float, w2: ArrayLike, w2_limit: ArrayLike, pairs: ArrayLike, n_twists: int,
+    first: ArrayLike, bands: dict[str, tuple[ArrayLike, ArrayLike]], mix: ArrayLike,
+    window: tuple[float, float] = (0.8, 1.2), x_max: float = 3.0,
+) -> Figure:
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import LinearSegmentedColormap
+
+    w2, w2_limit = np.asarray(w2, dtype=float), np.asarray(w2_limit, dtype=float)
+    pairs = np.asarray(pairs, dtype=float)
+    n = w2.shape[0]
+    x1 = (np.arange(n) + 0.5) * h
+    x2 = (np.arange(n) + 1.0) * h
+    s = x2
+    fig, (left, mid, right) = plt.subplots(
+        1, 3, figsize=(15, 4.8), facecolor=SURFACE, gridspec_kw={"width_ratios": [1, 1.15, 1.15]}
+    )
+    cmap = LinearSegmentedColormap.from_list("blues", [SURFACE, *ORDINAL])
+    mesh = left.pcolormesh(x2, x1, np.clip(w2, 0, None), cmap=cmap, shading="nearest",
+                           vmin=0, vmax=2.5)
+    left.plot(pairs[:, 1], pairs[:, 0], ".", color=ACCENT, markersize=1.6, alpha=0.5,
+              label=f"{len(pairs)} ordered pairs of zeros")
+    fig.colorbar(mesh, ax=left, fraction=0.046, pad=0.03).ax.tick_params(colors=INK_SECONDARY,
+                                                                         labelsize=8)
+    left.set_xlim(0, x_max)
+    left.set_ylim(0, x_max)
+    left.set_aspect("equal")
+    left.set_xlabel("x₂", color=INK)
+    left.set_ylabel("x₁", color=INK)
+    left.set_title("Ratios two-level density and the data", color=INK, fontsize=11, loc="left")
+    left.legend(frameon=True, facecolor=SURFACE, edgecolor=GRID, fontsize=8,
+                labelcolor=INK_SECONDARY, loc="upper left", markerscale=4)
+
+    a, b = window
+    rows = (x1 >= a) & (x1 < b)
+    inside = (pairs[:, 0] >= a) & (pairs[:, 0] < b)
+    edges = np.linspace(0, x_max, 31)
+    width = edges[1] - edges[0]
+    counts = np.histogram(pairs[inside, 1], edges)[0]
+    mid.bar((edges[1:] + edges[:-1]) / 2, counts / (n_twists * (b - a) * width), width=width,
+            color=ORDINAL[0], alpha=0.55, label=f"data, {int(inside.sum())} pairs")
+    mid.plot(x2, w2[rows].mean(axis=0), color=SERIES, linewidth=1.8,
+             label="ratios conjecture, two-level")
+    mid.plot(x2, w2_limit[rows].mean(axis=0), color=INK_SECONDARY, linewidth=1.3, linestyle=":",
+             label="SO(odd), N → ∞")
+    mid.axvspan(a, b, color=GRID, alpha=0.6, linewidth=0)
+    mid.set_xlim(0, x_max)
+    mid.set_ylim(0, mid.get_ylim()[1] * 1.25)
+    mid.set_xlabel("x of the other zero", color=INK)
+    mid.set_ylabel("density of the other zeros", color=INK)
+    mid.set_title(f"Given a zero with {a} ≤ x < {b}", color=INK, fontsize=11, loc="left")
+    mid.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="upper right")
+
+    first = np.sort(np.asarray(first, dtype=float))
+    colors = {0: SERIES, 1: INK_SECONDARY}
+    for i, (name, (lo, hi)) in enumerate(bands.items()):
+        lo, hi = np.asarray(lo, dtype=float), np.asarray(hi, dtype=float)
+        right.fill_between(s, np.minimum(lo, hi), np.maximum(lo, hi), color=colors[i],
+                           alpha=0.3 if i == 0 else 0.15, linewidth=0, label=name)
+        if i == 0:
+            right.plot(s, lo, color=colors[i], linewidth=2.2)
+    right.step(np.r_[first, 2.0], np.r_[np.arange(1, len(first) + 1), len(first)] / len(first),
+               where="post", color=INK, linewidth=1.2, label=f"data, {len(first)} twists")
+    right.plot(s, mix, color=ACCENT, linewidth=1.4, linestyle="--",
+               label="SO(2N + 1), N_eff per twist")
+    right.set_xlim(0, 2.0)
+    right.set_ylim(0, 1.05)
+    right.set_xlabel("s", color=INK)
+    right.set_ylabel("P(first zero above the center ≤ s)", color=INK)
+    right.set_title("First zero from the Bonferroni bounds", color=INK, fontsize=11, loc="left")
+    right.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="lower right")
+    for ax in (left, mid, right):
+        ax.set_facecolor(SURFACE)
+        _style(ax)
+    left.grid(False)
+    fig.tight_layout()
+    return fig
