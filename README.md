@@ -134,6 +134,7 @@ a phase portrait you can pan and zoom, a Z(t) explorer that marks zeros and Gram
 points up to t = 10⁹, the explicit formula building ψ(x) one zero at a time,
 Z(t, χ) with its zeros for every primitive Dirichlet character up to modulus 200,
 prime races mod q rebuilt from those zeros with their Rubinstein-Sarnak densities,
+the de Bruijn-Newman heat flow pulling a close pair of zeros off the line,
 and Z(t) for any semistable elliptic curve with its central order and the central
 values of its quadratic twists.
 
@@ -4200,6 +4201,18 @@ explicit formula is off by 0.16 on average over 300 ≤ x ≤ 10⁵ (0.09 with t
 below 800), almost all of it ringing at the jumps. The share of log x where π(x; a)
 leads agrees with `bias.observed_density` to all digits, 0.93028 for mod 4 up to 10⁶:
 the early ties weigh a lot in log measure.
+
+The heat flow is the sixth. `web/js/heat.js` is `heat.py`'s shifted contour: the
+trapezoid sum on Im u = π/8 − δ with δ = (π/8)·min(1, 4/x), so that at x = 1129, where
+H₀ is about 10⁻¹⁹⁰, the sum only has to cancel e^(δx) ≤ e^(π/2). On the real line the
+two halves of the sum are conjugates, and with e^(ixu) advanced by one rotation per
+node a frame of 500 points over 12,694 nodes costs 13 ms in node, plus 16 ms to tabulate
+e^(tu²)Φ(u) for the new t. The section sweeps t from 0.1 to −0.1 over the seven zeros
+in [1119, 1139], reports the squared gap of the close pair against 8(t − t_c), and after
+t_c = −0.0614 follows the complex pair with Newton's method from the double-zero model
+H ≈ (z − x_c)² − 2(t − t_c). The tests compare H_t and H_t' with `heat.py` at six points
+from x = 28 to 1130 and one off the line to 1e-9 relative, the zeros of H₀ in the window
+with 2γ to 1e-7, and the complex pair at t = −0.07 (1128.71721 ± 0.13140i) to 1e-8.
 
 `python -m zeta_explorer.site` writes the three data files: the trimmed
 Riemann-Siegel coefficients, the first 10,000 zeros, and the spacing histogram and
