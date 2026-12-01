@@ -2,10 +2,14 @@ import json
 from pathlib import Path
 
 import mpmath
+import numpy as np
 
+from zeta_explorer.brauer import ratio
 from zeta_explorer.characters import conrey
 from zeta_explorer.elliptic import Curve, EllipticL, central, hardy_z, zeros_below
 from zeta_explorer.explicit import psi_from_zeros
+from zeta_explorer.funcfield import family, legendre
+from zeta_explorer.heights import model
 from zeta_explorer.lfunction import l_z, verify_zeros
 from zeta_explorer.spacing import first_zeros
 from zeta_explorer.zeros import illinois
@@ -27,6 +31,8 @@ CONREY_AT = [(3, 2), (4, 3), (5, 2), (7, 3), (8, 5), (9, 4), (12, 11), (16, 3), 
 L_AT = [(3, 2, 0.5, 8.0397), (5, 2, 0.5, 30), (7, 3, 0.5, -12.5), (8, 5, 2, 1), (9, 4, 0.25, 70),
         (12, 11, 0.5, 0.1), (16, 3, 0.9, -45), (25, 2, 0.5, 3), (40, 3, 0.1, 22),
         (63, 5, 0.5, -60), (99, 2, 0.5, 15), (101, 2, 0.5, 150)]
+FF_AT = [(3, 2, 6), (5, 2, 6), (7, 1, 4), (3, 4, 5), (5, 3, 4), (13, 2, 3)]
+FF_RANKS = [(3, 6), (5, 4), (7, 3), (13, 2)]
 LZ_AT = [(5, 2), (7, 3), (13, 2), (24, 5), (61, 2)]
 CURVES = [("11a1", (0, -1, 1, -10, -20)), ("37a1", (0, 0, 1, -1, 0)), ("389a1", (0, 1, 1, -2, 0)),
           ("5077a1", (0, 0, 1, -7, 6))]
@@ -79,6 +85,20 @@ def _twist(i, d):
     return [i, d, L.conductor, L.root_number, central(L)]
 
 
+def _twists_over(q, n, k):
+    out = []
+    for t in family(legendre(q), n)[:k]:
+        r, M = ratio(t), model(t.D, q)
+        out.append({
+            "q": q, "D": list(t.D), "c": [str(x) for x in t.L.c], "eps": t.L.eps,
+            "rank": t.rank, "chi": M.chi,
+            "fibers": [[list(P) if P else None, f.kind, f.c] for P, f in M.fibers.items()],
+            "shaReg": [r.sha_reg.numerator, r.sha_reg.denominator],
+            "angles": sorted(float(a) for a in np.abs(np.angle(t.L.roots()))),
+        })
+    return out
+
+
 def _zeta(s, t):
     z = mpmath.zeta(mpmath.mpc(s, t))
     return [s, t, float(z.real), float(z.imag)]
@@ -100,6 +120,9 @@ out = {
     "hardy_at": HARDY_AT,
     "curves": [_curve(*c) for c in CURVES],
     "twists": [_twist(i, d) for i, ds in TWISTS_AT for d in ds],
+    "funcfield": [r for args in FF_AT for r in _twists_over(*args)],
+    "ffranks": [[q, n, [int(sum(t.rank == k for t in family(legendre(q), n))) for k in range(4)]]
+                for q, n in FF_RANKS],
 }
 rows = ",\n".join(f" {json.dumps(k)}: {json.dumps(v)}" for k, v in out.items())
 Path(__file__).with_name("reference.json").write_text("{\n" + rows + "\n}\n")
