@@ -11,12 +11,14 @@ from zeta_explorer.heights import (
     MAX_CONTR,
     Point,
     _kernel,
+    box_points,
     delta,
     lstar,
     model,
     points,
     psqrt,
     rank_one,
+    search_size,
     sqclass,
     torsion_classes,
 )
@@ -147,6 +149,35 @@ def test_generator_is_minimal_in_every_class(solved):
         for cls in set(M.selmer) - torsion_classes(M):
             hs = [M.height(P) for P in points(M, B, cls)]
             assert all(h >= r.generator.height for h in hs)
+
+
+@pytest.mark.parametrize(("q", "n", "bound"), [(5, 2, 2), (3, 3, 2), (3, 4, 3)])
+def test_conic_search_matches_the_box(q, n, bound):
+    for t in [t for t in family(legendre(q), n) if t.rank >= 1][:4]:
+        M = model(t.D, q)
+        for cls in M.selmer:
+            fast = points(M, bound, cls)
+            assert set(fast) == set(box_points(M, bound, cls))
+            assert all(delta(M, P) == cls for P in fast)
+
+
+def test_conic_search_grows_like_q_per_step():
+    M = model((2, 1, 1, 2, 1), 3)
+    cls = sorted(set(M.selmer) - torsion_classes(M))
+    size = [[sum(x) for x in zip(*(search_size(M, B, c) for c in cls), strict=True)]
+            for B in (6, 7, 8)]
+    for (b0, c0), (b1, c1) in itertools.pairwise(size):
+        assert 8 < b1 / b0 < 10
+        assert 2.5 < c1 / c0 < 3.5
+    assert size[-1][0] > 500 * size[-1][1]
+
+
+def test_deep_generator_over_f3():
+    t = next(t for t in family(legendre(3), 4) if t.D == (2, 0, 0, 1, 1))
+    r = rank_one(t, max_bound=8)
+    assert r.generator.bound == 8
+    assert r.generator.height == 20
+    assert r.sha == 1
 
 
 @pytest.mark.parametrize("D", [(2, 1, 0, 1), (1, 1, 2, 1)])
