@@ -2703,6 +2703,19 @@ Design notes:
 - I could not open the page in a browser this run; the module is syntax-checked and
   every function behind the plots is covered by the node tests.
 
-Next: the heat-flow half of the browser animations, which needs the contour shift
-from `heat.py` to keep H_t(x) accurate past x = 60, then the three-level term or the
-second descent.
+Then the heat flow, `web/js/heat.js` and `web/js/heatflow.js`:
+
+- `phi` and `contour` tabulate e^(tu²)Φ(u) on Im u = π/8 − δ, `ht` evaluates H_t and its
+  derivatives at complex z as in `heat._evaluate`, `htLine` is the real-line case with
+  one complex rotation per node, `realZeros` and `newton` find the zeros.
+- The section sweeps t over [−0.1, 0.1] for x in [1119, 1139] and shows the pair at
+  2γ = 1128.32 and 1129.01 meeting at t_c = −0.0614 and leaving as 1128.71 ± iy.
+- Tests: H_t and H_t' against `heat.py` to 1e-9 relative at six real points and one
+  complex one, `htLine` against `ht` to 1e-12, H₀ even, the seven zeros in the window to
+  1e-7, the pair at t = −0.06 and the complex pair at t = −0.07 to 1e-8.
+- The first version called `ht` with complex arithmetic in arrays: 175 ms per frame.
+  The real-line sum without allocations takes 13 ms, plus 16 ms for the table, and
+  frames are cached by t.
+
+Next: the three-level term, which would make the first-zero Bonferroni band two-sided
+past s = 1.3, or the second descent on the quartic the conic search leaves behind.
