@@ -2605,3 +2605,27 @@ def plot_lattices(sols: list[tuple[int, int, int, float, complex | None]]) -> Fi
         _style(ax)
     fig.tight_layout()
     return fig
+
+
+def plot_search(size: list[tuple[int, int, int]], box: list[tuple[int, float]],
+                conic: list[tuple[int, float]]) -> Figure:
+    import matplotlib.pyplot as plt
+
+    fig, (left, right) = plt.subplots(1, 2, figsize=(12, 4.6), facecolor=SURFACE)
+    B, nb, nc = (np.array(c) for c in zip(*size, strict=True))
+    left.semilogy(B, nb, "o-", color=INK_SECONDARY, label="box: (u, w) pairs")
+    left.semilogy(B, nc, "o-", color=SERIES, label="conic: (s, r) pairs")
+    left.set_ylabel("candidates per twist", color=INK)
+    left.set_title("Search size", color=INK, fontsize=12, loc="left")
+    for data, color, name in ((box, INK_SECONDARY, "box"), (conic, SERIES, "conic")):
+        b, sec = (np.array(c) for c in zip(*data, strict=True))
+        right.semilogy(b, sec, "o-", color=color, label=name)
+    right.set_ylabel("seconds per twist", color=INK)
+    right.set_title("Measured time", color=INK, fontsize=12, loc="left")
+    for ax in (left, right):
+        ax.set_xlabel("bound B on (P·O)", color=INK)
+        ax.set_facecolor(SURFACE)
+        ax.legend(frameon=False, fontsize=9, labelcolor=INK_SECONDARY, loc="upper left")
+        _style(ax)
+    fig.tight_layout()
+    return fig

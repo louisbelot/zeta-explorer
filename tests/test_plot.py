@@ -66,6 +66,7 @@ from zeta_explorer.plot import (
     plot_race,
     plot_rank_two,
     plot_rs_error,
+    plot_search,
     plot_selmer,
     plot_siegel,
     plot_skewes,
@@ -626,3 +627,11 @@ def test_plot_lattices_panels(tmp_path):
     assert [ln.get_xdata().tolist() for ln in shapes] == [[0.0], [0.5]]
     assert fig.axes[1].lines[0].get_ydata() == pytest.approx([np.log(4.0)])
     assert len(fig.axes[1].lines) == 3
+
+
+def test_plot_search_panels(tmp_path):
+    fig = plot_search([(0, 10, 4), (1, 90, 12)], [(0, 0.01), (1, 0.1)], [(0, 0.02), (1, 0.05)])
+    fig.savefig(tmp_path / "search.png")
+    assert fig.axes[0].lines[1].get_ydata().tolist() == [4, 12]
+    assert fig.axes[1].lines[0].get_ydata().tolist() == [0.01, 0.1]
+    assert fig.axes[0].get_yscale() == "log"
