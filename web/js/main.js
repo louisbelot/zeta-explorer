@@ -4,6 +4,7 @@ import { domainPlot } from "./domain.js"
 import { zExplorer } from "./explorer.js"
 import { primesPlot } from "./primes.js"
 import { statsPlots } from "./stats.js"
+import { twistPlots } from "./twists.js"
 import { zFunction } from "./zeta.js"
 
 const $ = (id) => document.getElementById(id)
@@ -39,6 +40,17 @@ const redraw = [
     readout: $("ec-readout"),
     twists: $("ec-twists"),
     twistsReadout: $("ec-twists-readout"),
+  }),
+  twistPlots({
+    q: $("ff-q"),
+    n: $("ff-n"),
+    D: $("ff-D"),
+    info: $("ff-info"),
+    angles: $("ff-angles"),
+    fibers: $("ff-fibers"),
+    bsd: $("ff-bsd"),
+    ranks: $("ff-ranks"),
+    readout: $("ff-readout"),
   }),
   statsPlots($("spacing-plot"), $("pair-plot"), $("stats-intro"), spacing),
 ]
