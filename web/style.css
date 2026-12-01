@@ -171,6 +171,24 @@ input[type="range"] {
   touch-action: pan-y;
 }
 
+.plot.short {
+  height: 180px;
+}
+
+table.data {
+  border-collapse: collapse;
+  margin: 10px 0;
+  font: 13px/1.4 var(--mono);
+  color: var(--ink-2);
+}
+
+table.data th,
+table.data td {
+  text-align: left;
+  padding: 2px 14px 2px 0;
+  border-bottom: 1px solid var(--grid);
+}
+
 .info {
   max-width: none;
   margin: 10px 0;

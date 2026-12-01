@@ -154,6 +154,44 @@
   </figure>
 </section>
 
+<section id="funcfield">
+  <h2>Elliptic curves over 𝔽<sub>q</sub>(t)</h2>
+  <p>
+    Over the function field 𝔽<sub>q</sub>(t) the L-function of an elliptic curve is a
+    polynomial in T = q<sup>−s</sup>, and the Riemann hypothesis for it is a theorem (Deligne):
+    every inverse root has absolute value q, so it is a point e<sup>iθ</sup> on the circle. The
+    curves here are the quadratic twists E: y² = x(x − D)(x − tD) of the Legendre curve, for
+    every squarefree monic D prime to t(t − 1). The page counts points on every fiber over
+    𝔽<sub>q<sup>m</sup></sub> (a Legendre-symbol sum per fiber), turns the counts into L(E, T)
+    by Newton's identities and the functional equation, and reads off the Kodaira fibers from
+    the valuations of the roots. The rank is the order of vanishing at T = 1/q, the orange dot
+    at θ = 0 below. For these curves the Birch and Swinnerton-Dyer formula
+    |Sha| · Reg = L* q<sup>χ−1</sup> |tors|² / τ is proven, so in rank 0 it gives the exact
+    order of Sha, and it always comes out a perfect square.
+  </p>
+  <div class="controls">
+    <label>q <select id="ff-q">
+      <option>3</option><option selected>5</option><option>7</option><option>11</option><option>13</option>
+    </select></label>
+    <label>deg D <select id="ff-n"><option selected>3</option></select></label>
+    <label>D <select id="ff-D"></select></label>
+  </div>
+  <p id="ff-info" class="info">&nbsp;</p>
+  <div class="plot short"><canvas id="ff-angles"></canvas></div>
+  <div class="pair">
+    <table id="ff-fibers" class="data"></table>
+    <p id="ff-bsd" class="info">&nbsp;</p>
+  </div>
+  <figure>
+    <div class="plot short"><canvas id="ff-ranks"></canvas></div>
+    <figcaption>
+      Ranks across the whole family of twists of this degree. The selected twist above starts at
+      the highest rank in the family.
+      <span id="ff-readout" class="readout">&nbsp;</span>
+    </figcaption>
+  </figure>
+</section>
+
 <section id="stats">
   <h2>Zeros near the 10<sup>12</sup>th</h2>
   <p id="stats-intro">
