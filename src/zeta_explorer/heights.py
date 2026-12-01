@@ -8,6 +8,7 @@ from fractions import Fraction
 
 import numpy as np
 
+from zeta_explorer import conic
 from zeta_explorer.bsd import (
     Fiber,
     Place,
@@ -282,7 +283,7 @@ def torsion_classes(M: Model) -> set[Klass]:
     return {((1,), (1,)), *((sqclass(a, p), sqclass(b, p)) for a, b in pairs)}
 
 
-def points(M: Model, bound: int, cls: Klass) -> list[Point]:
+def box_points(M: Model, bound: int, cls: Klass) -> list[Point]:
     p, (d1, d2) = M.p, cls
     d3 = pmul(d1, d2, p)
     F, a = _alphas(p)
@@ -310,6 +311,128 @@ def points(M: Model, bound: int, cls: Klass) -> list[Point]:
                     if c and psqrt(c, p) is not None and delta(M, P) == cls:
                         found.append(P)
     return found
+
+
+@functools.cache
+def _poly_table(p: int, n: int) -> tuple[list[Poly], np.ndarray, np.ndarray]:
+    F, a = _alphas(p)
+    if n < 0:
+        return [()], np.zeros((1, len(a)), dtype=np.int64), np.array([False])
+    dig = [F.dig[F.power(a, j)] for j in range(n + 1)]
+    C = np.array(list(itertools.product(range(p), repeat=n + 1)), dtype=np.int64)
+    acc = np.zeros((len(C), len(a), F.m), dtype=np.int64)
+    for j in range(n + 1):
+        acc += C[:, j, None, None] * dig[j][None]
+    polys = [norm(c.tolist(), p) for c in C]
+    return polys, F.code(acc), np.array([bool(f) and f[-1] == 1 for f in polys])
+
+
+@functools.cache
+def cover(p: int, e: Roots, cls: Klass) -> tuple[tuple[conic.Form, ...], list]:
+    d1, d2 = cls
+    c = (d1, pscale(d2, -1, p), pscale(psub(e[1], e[0], p), -1, p))
+    phi = conic.parametrize(c, conic.reduce_point(c, conic.solve(c, p), p), p)
+    local = [(P, [d for d in conic.discs(phi, P, p) if d.e > 0])
+             for P in conic.bad_primes(phi, p)]
+    return phi, local
+
+
+def _weights(M: Model, bound: int, cls: Klass) -> tuple[int, int, int]:
+    p, e, (d1, d2) = M.p, M.e, cls
+    b1 = (max(2 * M.chi + 2 * bound, deg(e[0]) + 2 * bound) - deg(d1)) // 2
+    b2 = (max(deg(d1) + 2 * b1, deg(psub(e[1], e[0], p)) + 2 * bound) - deg(d2)) // 2
+    return b1, b2, bound
+
+
+def _lift(M: Model, U: conic.Vec, bound: int, cls: Klass) -> Point | None:
+    p, e = M.p, M.e
+    U1, _, w = U
+    if not U1 or not w or deg(w) > bound:
+        return None
+    B = pmul(w, w, p)
+    A = padd(pmul(cls[0], pmul(U1, U1, p), p), pmul(e[0], B, p), p)
+    if deg(A) > 2 * M.chi + 2 * bound or deg(pgcd(A, w, p)) > 0:
+        return None
+    c = pow(B[-1], -1, p)
+    return Point(pscale(A, c, p), pscale(B, c, p))
+
+
+def _boxes(M: Model, bound: int, cls: Klass):
+    p = M.p
+    phi, local = cover(p, M.e, cls)
+    rho = conic.depth_at_infinity(phi, _weights(M, bound, cls), p)
+    for combo in itertools.product(*[[None, *ds] for _, ds in local]):
+        conds = [(P, d) for (P, _), d in zip(local, combo, strict=True) if d is not None]
+        m = (sum(d.e * deg(P) for P, d in conds) + rho) // 2
+        rows = conic.lattice(conds, p) if conds else [((1,), ()), ((), (1,))]
+        rows.sort(key=lambda v: -max(deg(x) for x in v if x))
+        (u, U), (v, V) = rows
+        nu, nv = m - max(deg(x) for x in (u, U) if x), m - max(deg(x) for x in (v, V) if x)
+        if nu >= 0 or nv >= 0:
+            yield (u, U), (v, V), nu, nv
+
+
+def search_size(M: Model, bound: int, cls: Klass) -> tuple[int, int]:
+    p = M.p
+    top = _weights(M, bound, cls)[0]
+    if top < 0:
+        return 0, 0
+    box = (p - 1) // 2 * sum(p**d for d in range(top + 1)) * sum(p**j for j in range(bound + 1))
+    def monic(n):
+        return (p ** (n + 1) - 1) // (p - 1) if n >= 0 else 0
+
+    pairs = sum(monic(nu) * p ** max(nv + 1, 0) + monic(nv)
+                for _, _, nu, nv in _boxes(M, bound, cls))
+    return box, pairs
+
+
+def points(M: Model, bound: int, cls: Klass) -> list[Point]:
+    p, e, (d1, d2) = M.p, M.e, cls
+    beta = _weights(M, bound, cls)
+    if beta[0] < 0:
+        return []
+    phi = cover(p, e, cls)[0]
+    F, a = _alphas(p)
+
+    def ev(f):
+        return F.polyval(f, a)
+
+    co = [[ev(x) for x in phi[i]] for i in (0, 2)]
+    t1, t3 = ev(pmul(pmul(d1, d2, p), d1, p)), ev(pmul(pmul(d1, d2, p), psub(e[0], e[2], p), p))
+
+    def quad(c, S2, SR, R2):
+        return F.add(F.add(F.mul(c[0], S2), F.mul(c[1], SR)), F.mul(c[2], R2))
+
+    seen: set[Point] = set()
+    found: list[Point] = []
+    for (u, U), (v, V), nu, nv in _boxes(M, bound, cls):
+        xs, X, xmonic = _poly_table(p, nv)
+        ys, Y, ymonic = _poly_table(p, nu)
+        jy = np.flatnonzero(ymonic | (np.arange(len(ys)) == 0))
+        XS, XR = F.mul(X, ev(v)), F.mul(X, ev(V))
+        YS, YR = F.mul(Y[jy], ev(u)), F.mul(Y[jy], ev(U))
+        step = max(1, (1 << 20) // (len(xs) * len(a)))
+        for lo in range(0, len(jy), step):
+            S = F.add(YS[lo:lo + step, None], XS[None])
+            R = F.add(YR[lo:lo + step, None], XR[None])
+            S2, SR, R2 = F.mul(S, S), F.mul(S, R), F.mul(R, R)
+            f1, f3 = quad(co[0], S2, SR, R2), quad(co[1], S2, SR, R2)
+            test = F.add(F.mul(t1, F.power(f1, 2)), F.mul(t3, F.power(f3, 2)))
+            keep = (F.chi[test] != -1).all(axis=-1)
+            keep[jy[lo:lo + step] == 0] &= xmonic
+            for j, i in zip(*np.nonzero(keep), strict=True):
+                x, y = xs[i], ys[jy[lo + j]]
+                s = padd(pmul(x, v, p), pmul(y, u, p), p)
+                r = padd(pmul(x, V, p), pmul(y, U, p), p)
+                P = _lift(M, conic.primitive(tuple(conic.fval(f, s, r, p) for f in phi), p),
+                          bound, cls)
+                if P is None or P in seen:
+                    continue
+                seen.add(P)
+                cub = M.cubic(P.A, P.B)
+                if cub and psqrt(cub, p) is not None:
+                    found.append(P)
+    return sorted(found, key=lambda P: (deg(P.B), P.B, P.A))
 
 
 @dataclass(frozen=True)
