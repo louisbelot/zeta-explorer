@@ -67,7 +67,8 @@ test("pdf integrates to one and to the density above zero", () => {
 
 test("the explicit formula tracks the mod 4 race", () => {
   const R = get(4, 3, 1)
-  const logs = Array.from({ length: 400 }, (_, i) => Math.log(300) + (i * Math.log(1e5 / 300)) / 399)
+  const step = Math.log(1e5 / 300) / 399
+  const logs = Array.from({ length: 400 }, (_, i) => Math.log(300) + i * step)
   const { values, powers } = observedRace(4, 3, 1, logs)
   const approx = explicitRace(R, logs, R.gamma.length, powers)
   const err = values.map((v, i) => v - approx[i])
