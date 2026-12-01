@@ -2,6 +2,7 @@ import { curvePlots } from "./curves.js"
 import { dirichletPlots } from "./dirichlet.js"
 import { domainPlot } from "./domain.js"
 import { zExplorer } from "./explorer.js"
+import { heatPlot } from "./heatflow.js"
 import { primesPlot } from "./primes.js"
 import { racePlots } from "./races.js"
 import { statsPlots } from "./stats.js"
@@ -21,6 +22,12 @@ const redraw = [
     count: $("psi-count"),
     play: $("psi-play"),
     xmax: $("psi-x"),
+  }),
+  heatPlot({
+    plot: $("heat-plot"),
+    slider: $("heat-t"),
+    play: $("heat-play"),
+    readout: $("heat-readout"),
   }),
   dirichletPlots({
     section: $("dirichlet"),
