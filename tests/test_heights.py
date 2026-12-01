@@ -12,6 +12,7 @@ from zeta_explorer.heights import (
     Point,
     _kernel,
     box_points,
+    conic_points,
     delta,
     lstar,
     model,
@@ -156,7 +157,7 @@ def test_conic_search_matches_the_box(q, n, bound):
     for t in [t for t in family(legendre(q), n) if t.rank >= 1][:4]:
         M = model(t.D, q)
         for cls in M.selmer:
-            fast = points(M, bound, cls)
+            fast = conic_points(M, bound, cls)
             assert set(fast) == set(box_points(M, bound, cls))
             assert all(delta(M, P) == cls for P in fast)
 
@@ -190,9 +191,9 @@ def test_points_match_brute_force(D):
             c = M.cubic(P.A, P.B)
             if c and len(pgcd(P.A, w, 3)) == 1 and psqrt(c, 3) is not None:
                 brute.add((delta(M, P), P))
-    fast = {(cls, P) for cls in M.selmer for P in points(M, 1, cls)}
     assert brute
-    assert fast == brute
+    for search in (points, box_points, conic_points):
+        assert {(cls, P) for cls in M.selmer for P in search(M, 1, cls)} == brute
 
 
 def test_lstar():

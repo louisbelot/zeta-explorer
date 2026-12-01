@@ -386,7 +386,7 @@ def search_size(M: Model, bound: int, cls: Klass) -> tuple[int, int]:
     return box, pairs
 
 
-def points(M: Model, bound: int, cls: Klass) -> list[Point]:
+def conic_points(M: Model, bound: int, cls: Klass) -> list[Point]:
     p, e, (d1, d2) = M.p, M.e, cls
     beta = _weights(M, bound, cls)
     if beta[0] < 0:
@@ -433,6 +433,11 @@ def points(M: Model, bound: int, cls: Klass) -> list[Point]:
                 if cub and psqrt(cub, p) is not None:
                     found.append(P)
     return sorted(found, key=lambda P: (deg(P.B), P.B, P.A))
+
+
+def points(M: Model, bound: int, cls: Klass) -> list[Point]:
+    box, pairs = search_size(M, bound, cls)
+    return box_points(M, bound, cls) if box <= 4 * pairs else conic_points(M, bound, cls)
 
 
 @dataclass(frozen=True)
