@@ -2111,8 +2111,8 @@ Results:
 | 5, 7, 11, 13 | 1 | all | all | 1/2 | 1 |
 | 5 | 2 | 8 | 8 | 3/2 to 8 | 1 |
 | 3 | 3 | 5 | 5 | 5/2 to 17/2 | 1 |
-| 3 | 4 | 16 | 11 with (P·O) ≤ 4 | 2 to 12 | 1 |
-| 5 | 3 | 37 | 23 with (P·O) ≤ 3 | 1 to 17/2 | 1 |
+| 3 | 4 | 16 | 13 with (P·O) ≤ 8 | 2 to 20 | 1 |
+| 5 | 3 | 37 | 27 with (P·O) ≤ 7 | 1 to 33/2 | 1 |
 | 7, 5 | 3, 4 | the 11 with dim Sel₂ = 5 | 11 | 2 to 9/2 | 4 |
 
 - At deg D = 1 the surface is rational with fibers I₀* + 3 I₂. Its trivial lattice is
@@ -2134,7 +2134,8 @@ Results:
 The search gets expensive fast. Its cost is about q^(χ + 2B), and the generators get
 big: BSD predicts |Sha| · ⟨P, P⟩ up to 57/2 over F_5 at deg D = 3, which would need
 (P·O) around 14. Over F_7 at deg D = 2 the fourth twist ran for more than half an
-hour at (P·O) ≤ 4 without a proof. That growth is the next section.
+hour at (P·O) ≤ 4 without a proof. That growth is the next section. (The table already
+includes the generators found later with the conic search, up to (P·O) = 8.)
 
 ### Brauer-Siegel for the twists
 
@@ -2228,8 +2229,9 @@ analytic rank by Tate. Equality means Sha is finite and BSD holds (Tate, Milne),
 
 is a theorem here, and it has to come out as a perfect square.
 
-Every rank 2 and rank 3 Legendre twist in eight families, with the search box capped
-at (P·O) ≤ 3 (≤ 4 for the two twists over F_3 at deg D = 4):
+Every rank 2 and rank 3 Legendre twist in eight families, with the search capped at
+(P·O) ≤ 3 by the box and pushed to (P·O) ≤ 7 by the conic search of the next section
+for the twists that needed it:
 
 | q | deg D | χ | rank 2 twists | proven | rank 3 twists | proven | Reg | \|Sha\| |
 |---|---|---|---|---|---|---|---|---|
@@ -2239,16 +2241,16 @@ at (P·O) ≤ 3 (≤ 4 for the two twists over F_3 at deg D = 4):
 | 13 | 2 | 2 | 10 | 10 | 2 | 2 | 13/8 to 12 | 1 |
 | 3 | 4 | 3 | 2 | 2 | 0 | | 17/2 to 28 | 1 |
 | 3 | 5 | 3 | 8 | 8 | 0 | | 4 to 20 | 1 |
-| 5 | 4 | 3 | 34 | 28 | 0 | | 3 to 41 | 1 |
-| 3 | 6 | 4 | 19 | 12 | 1 | 1 | 47/4 to 71 | 1 |
+| 5 | 4 | 3 | 34 | 32 | 0 | | 3 to 96 | 1 |
+| 3 | 6 | 4 | 19 | 17 | 1 | 1 | 47/4 to 239 | 1 |
 
-- |Sha| = 1 for all 88 proven bases, an exact integer every time. In each of these
+- |Sha| = 1 for all 97 proven bases, an exact integer every time. In each of these
   twists dim Sel₂ = rank + 2, so the descent already said Sha[2] = 0, and the odd part
   is trivial too. A height normalization off by any factor, or a basis of index 3,
   would have shown up here as a non-square.
-- 86 proofs come from the index bound and 2 from the successive minima. 70 bases sit
-  at (P·O) ≤ 1.
-- After reduction every rank 2 lattice lands in the fundamental domain |x| ≤ 1/2,
+- 95 proofs come from the index bound and 2 from the successive minima. 70 bases sit
+  at (P·O) ≤ 1, and the largest needed (P·O) = 7 (Reg 239 over F_3 at deg D = 6).
+- After reduction every rank 2 lattice found by the box search lands in the fundamental domain |x| ≤ 1/2,
   |τ| ≥ 1, as the left panel shows. Six are hexagonal (τ = e^(iπ/3), a scaled A₂) and
   two are square.
 - The rank 3 lattice over F_7 at D = t³ + 2t² + 2t + 1 has Gram matrix
@@ -2257,15 +2259,112 @@ at (P·O) ≤ 3 (≤ 4 for the two twists over F_3 at deg D = 4):
 - Regulators grow with H = q^χ, from about 1 on the K3 surfaces (χ = 2) to 71 at
   χ = 4, which is the Brauer-Siegel growth of the previous section, now with Sha and
   Reg separated.
-- Not proven: 6 twists over F_5 at deg D = 4 and 7 over F_3 at deg D = 6 need a box
-  past (P·O) = 3, where the cost of the search (about q^(χ + 2B)) runs to minutes per
-  twist.
+- Not proven: 2 twists over F_5 at deg D = 4 and 2 over F_3 at deg D = 6, still
+  open at (P·O) ≤ 7. One of them has |Sha| · Reg = 191 and a first point of height 6,
+  and no independent second point turns up by (P·O) = 7.
 
 The tests check the group law against the chord rule on the reduction to good fibers
 E_(t₀)(F_q), the parallelogram law ⟨P + Q⟩ + ⟨P − Q⟩ = 2⟨P⟩ + 2⟨Q⟩, that adding a
 2-torsion point matches `Model.translate`, that the pairing ignores torsion, that
 Reg · |Sha| equals `brauer.ratio`, and that `solve` gives back the rank 1 generators
 of `heights.py`.
+
+### Searching on a conic instead of a box
+
+![Candidates and measured time per twist for the box search and the conic search, against the bound on (P·O), for D = t⁴ + 2t³ + t² + t + 2 over F_3](docs/search.png)
+
+A point in the Selmer class (d₁, d₂) has x − e₁ = d₁U₁²/w², x − e₂ = d₂U₂²/w² and
+x − e₃ = d₁d₂U₃²/w² with U₁, U₂, U₃, w in F_q[t]. Subtracting the first two gives a
+conic,
+
+d₁U₁² − d₂U₂² − (e₂ − e₁)w² = 0,
+
+and the first and third give a second one. The box search of the last two sections
+enumerates U₁ and w separately, about q^(χ+B) · q^B candidates, and uses both
+equations as filters. `conic.py` uses the first equation to generate candidates
+instead: a conic with a rational point is a P¹, so its points come from pairs (s, r)
+through three binary quadratic forms, and only the second equation is left to test.
+A class in the 2-Selmer group gives a conic that is soluble at every place, so by
+Hasse-Minkowski over F_q(t) it has a point.
+
+**Finding the point.** Lagrange's descent, the method van Hoeij and Cremona use over
+F(t) ([Solving conics over function fields](https://jtnb.centre-mersenne.org/item/10.5802/jtnb.560.pdf),
+JTNB 18, 2006). For ax² + by² = z² with deg a ≥ deg b ≥ 0, take r with r² ≡ b mod a
+(Tonelli-Shanks in F_q[t]/P for each prime P of a, then CRT) and a′ = (r² − b)/a,
+which has smaller degree. A solution (X, Y, Z) of a′X² + bY² = Z² gives
+(a′X, Z + rY, rZ + bY) for the original, because a·a′ = r² − b is a norm from
+F_q(t)(√b). Degrees fall at every step, and the bottom is a conic over F_q. The point
+found this way can be large, so `reduce_point` walks to smaller points on its own
+parametrization while 2 deg U_i + deg c_i drops, a crude form of the reduction in
+Cremona and Rusin ([Efficient solution of rational conics](https://www.ams.org/journals/mcom/2003-72-243/S0025-5718-02-01480-1),
+Math. Comp. 72, 2003).
+
+**Parametrizing.** The line through P₀ in direction d meets the conic again at
+Q(d)P₀ − 2B(P₀, d)d. With d = (s, r) in a coordinate plane that misses P₀ this is
+Φ(s, r), three quadratic forms with coefficients in F_q[t]. Every primitive solution
+is Φ(s, r)/κ for a primitive pair (s, r), where κ is the gcd of the three values.
+
+**Making it exhaustive.** The generator proofs need every point with (P·O) ≤ B, so the
+enumeration of (s, r) needs a degree bound that is a theorem, and κ is what makes that
+delicate: it can be large, but only on special residue classes. Two local
+computations handle it.
+
+- κ can only pick up a prime P that divides the resultants of the forms. For each such
+  P, a tree over residues of (s : r) mod P, P², ... finds the discs of P¹(O_P) on
+  which v_P(κ) is constant. It branches only at common zeros of the reduced forms,
+  and the forms have none in P¹, so it stops. A disc is a linear congruence on
+  (s, r); one disc per bad prime (or none) is a rank 2 lattice, built by CRT and put
+  in weak Popov form, so deg(a·b₁ + b·b₂) = max(deg a + deg b₁, deg b + deg b₂) and
+  the enumeration knows the degree of every vector it writes down.
+- At ∞ the same tree, in u = 1/t, on the forms weighted by the degree caps β_i of
+  (U₁, U₂, w), gives ρ = max over P¹(O_∞) of min_i (v_∞(Φ_i) + β_i). Then
+  max_i (deg Φ_i(s, r) − β_i) ≥ 2 max(deg s, deg r) − ρ for every pair.
+
+A point of the box whose κ has degree k satisfies deg Φ_i(s, r) ≤ β_i + k, so
+max(deg s, deg r) ≤ (k + ρ)/2 in the lattice of its own disc class. Enumerating every
+class to its own bound misses nothing. As before, the remaining quadric is tested
+first at 24 points of F_(q^m) (κ only multiplies the test value by a square),
+vectorized over blocks of pairs, and the survivors get an exact square root.
+
+Conic points of degree n come from pairs of degree about n/2, so the number of
+candidates grows by q per step of B where the box grows by q². On
+D = t⁴ + 2t³ + t² + t + 2 over F_3 (χ = 3, four non-torsion classes):
+
+| B | box candidates | conic candidates | box time | conic time |
+|---|---|---|---|---|
+| 2 | 6,994 | 3,115 | 0.016 s | 0.047 s |
+| 4 | 587,818 | 28,102 | 1.3 s | 0.30 s |
+| 5 | 5,306,392 | 88,694 | 11.8 s | 0.97 s |
+| 8 | 3.9 · 10⁹ | 2,276,736 | | 24 s |
+| 9 | 3.5 · 10¹⁰ | 7,184,499 | | 77 s |
+
+The generator of this twist has height 20 and (P·O) = 8, so the box would have needed
+about 8,600 s at the measured factor of 9 per step. Each conic candidate costs a few
+times more than a box candidate, so `heights.points` keeps the box whenever it has at
+most four times as many candidates. Below (P·O) = 3 nothing changes.
+
+What it bought, with the bound pushed from (P·O) ≤ 3 or 4 to 7 or 8 (one core per
+twist):
+
+| family | proven before | proven now | largest (P·O) used |
+|---|---|---|---|
+| rank 1, F_3, deg D = 4 | 11 of 16 | 13 of 16 | 8 |
+| rank 1, F_5, deg D = 3 | 23 of 37 | 27 of 37 | 7 |
+| rank 2, F_5, deg D = 4 | 28 of 34 | 32 of 34 | 4 |
+| rank 2 and 3, F_3, deg D = 6 | 13 of 20 | 18 of 20 | 7 |
+
+Every new generator and basis gives |Sha| = 1. The three rank 1 twists left over F_3
+at deg D = 4 have |Sha| · Reg = 28, 28 and 32 with dim Sel₂ = 3, so |Sha| is an odd
+square, and heights lie in ½Z, which leaves |Sha| = 1 and generators of height 28 or
+32, at (P·O) ≥ 11. At a factor of 3 per step from 77 s at B = 9 that is close to two
+hours per twist at B = 13. The natural next step is a second descent on the quartic
+y² = g(s, r) that the conic leaves behind.
+
+The tests check that the conic search returns exactly the points of the box search in
+every Selmer class of 12 twists, and exactly the brute-force point set on two twists
+over F_3; that the discs give the exact valuation of κ for every pair of degree ≤ 2
+on random conics; that the bound at ∞ holds for every such pair and is attained; and
+that the descent's solutions satisfy their equations.
 
 ### 2-Selmer groups and the odd part of Sha
 
@@ -3975,6 +4074,26 @@ zeros with x ≤ 3, where the fit is fine, so the library is unchanged and the
 browser's reference zeros are polished with Illinois on Z instead. The JavaScript
 finds zeros from sign changes, eight samples per mean spacing, and agrees with
 the polished values to 1e-9.
+
+Elliptic curves over 𝔽_q(t) are the fourth. `web/js/funcfield.js` builds 𝔽_(q^m) from
+a primitive polynomial with log and Zech tables, so addition and multiplication are
+two lookups each, and follows `funcfield.py` and `bsd.py` from there: the trace of
+the Legendre fiber over every t ∈ 𝔽_(q^m) as a character sum, twisted by χ(D(t)), plus
+the fiber at ∞; L(E, T) from the power sums by Newton's identities in BigInt and the
+functional equation for the top half; the Kodaira types and Tamagawa numbers from the
+valuations of e_i − e_j at each prime of D, at t, t − 1 and ∞; the odd torsion ruled
+out by gcds of fiber point counts; and |Sha| · Reg from L* = L(T)/(1 − qT)^r at
+T = 1/q. The traces of the Legendre fibers are shared by every twist, so a whole
+family costs little more than one curve: all 345 twists of degree 4 over 𝔽₅ take
+0.72 s in node, the 271 of degree 6 over 𝔽₃ take 0.60 s, and the 133 of degree 2
+over 𝔽₁₃ take 0.21 s. The degree menu stops where q^(deg D + 1) passes 3200, so no
+family takes more than about a second. The section shows the L-polynomial, the
+eigenangles on [0, π] with the forced zeros at T = ±1/q marked separately, the fiber
+table, the BSD quantities (|Sha| itself in rank 0, which is always a square), and
+the rank counts of the family with the distribution of |Sha| in rank 0. The tests
+compare L-polynomials, root numbers, ranks, fibers, χ and |Sha| · Reg with the Python
+values on 25 twists, the eigenangles with numpy's roots to 1e-9, and the rank counts
+of four whole families.
 
 `python -m zeta_explorer.site` writes the three data files: the trimmed
 Riemann-Siegel coefficients, the first 10,000 zeros, and the spacing histogram and
