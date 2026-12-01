@@ -8,10 +8,11 @@ import numpy as np
 from numpy.polynomial import chebyshev as cheb
 from numpy.typing import ArrayLike
 
+from zeta_explorer.characters import kronecker
 from zeta_explorer.elliptic import Curve, EllipticL
 from zeta_explorer.explicit import primes
 from zeta_explorer.symsquare import SymSquare
-from zeta_explorer.zeta import zeta
+from zeta_explorer.zeta import digamma, loggamma, zeta
 
 Triple = Callable[[np.ndarray], tuple[np.ndarray, np.ndarray, np.ndarray]]
 _CHI = np.array([-1.0, 0.0, 1.0])
@@ -249,6 +250,138 @@ def rmt_two_level(n: int, th1: ArrayLike, th2: ArrayLike) -> np.ndarray:
     b2 = b_term(1j * th2, X(1j * th2), -1, rmt_zeta)
     J = sum(j_terms(a1, a2, X(a1), X(a2), -1, rmt_zeta) for a2 in (1j * th2, -1j * th2))
     return (h * h + h * (b1.real + b2.real) + 0.5 * J.real) / math.pi**2
+
+
+@dataclass(frozen=True)
+class Cheb2:
+    c: np.ndarray
+    T: float
+
+    def __call__(self, t1: np.ndarray, t2: np.ndarray) -> np.ndarray:
+        V1 = cheb.chebvander(2 * np.asarray(t1) / self.T - 1, self.c.shape[1] - 1)
+        V2 = cheb.chebvander(np.asarray(t2) / self.T, self.c.shape[2] - 1)
+        return np.einsum("ia,kab,jb->kij", V1, self.c, V2)
+
+
+def _tail(c: np.ndarray, axis: int) -> float:
+    return float(np.abs(np.take(c, [-3, -2, -1], axis=axis)).max())
+
+
+def _cheb2(f: Callable, T: float, n1: int, n2: int, tol: float = 1e-7,
+           n_max: int = 256) -> Cheb2:
+    while True:
+        y1, y2 = cheb.chebpts1(n1), cheb.chebpts1(n2)
+        vals = np.stack(f(T * (y1 + 1) / 2, T * y2))
+        V1 = np.linalg.inv(cheb.chebvander(y1, n1 - 1))
+        V2 = np.linalg.inv(cheb.chebvander(y2, n2 - 1))
+        c = np.einsum("ai,kij,bj->kab", V1, vals, V2)
+        ok1, ok2 = _tail(c, 1) <= tol, _tail(c, 2) <= tol
+        if ok1 and ok2:
+            return Cheb2(c, T)
+        if max(n1, n2) >= n_max:
+            raise RuntimeError("the arithmetic factor did not converge on the grid")
+        n1, n2 = (n1 if ok1 else 2 * n1), (n2 if ok2 else 2 * n2)
+
+
+def _cheb1(f: Callable, T: float, n: int = 64, tol: float = 1e-9, n_max: int = 4096):
+    while n <= n_max:
+        y = cheb.chebpts1(n)
+        c = np.linalg.solve(cheb.chebvander(y, n - 1), np.stack(f(T * y)).T).T
+        if _tail(c, 1) <= tol:
+            return c
+        n *= 2
+    raise RuntimeError("the one-level factor did not converge")
+
+
+@dataclass(frozen=True)
+class PairModel:
+    E: Curve
+    T: float
+    zeta: Line
+    sym: Line
+    small: dict[int, Locals]
+    one: dict[int, np.ndarray]
+    two: dict[int, Cheb2]
+
+    def one_level(self, eta: int, t: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        loc = self.small[eta]
+        a, lk = one_sums(loc, 1j * t)
+        big = cheb.chebval(t / self.T, self.one[eta].T)
+        return a + big[0], np.exp(lk + big[1])
+
+    def arithmetic(self, eta: int, t1: np.ndarray, t2: np.ndarray) -> tuple:
+        a1, a2 = np.meshgrid(1j * t1, 1j * t2, indexing="ij")
+        loc = self.small[eta]
+        D12, S1, S2 = two_sums(loc, a1, a2)
+        lA = log_a(loc, (-a1, -a2), (a1, a2))
+        big = self.two[eta](t1, t2)
+        return D12 + big[0], S1 + big[1], S2 + big[2], np.exp(lA + big[3])
+
+
+def pair_model(E: Curve, T: float, P: int = 10**4, p0: int = 50) -> PairModel:
+    Y = 2.05 * T
+    small, one, two = {}, {}, {}
+    for eta in (1, -1):
+        loc = family_locals(E, eta, P)
+        big = loc.select(loc.p > p0)
+        small[eta] = loc.select(loc.p <= p0)
+
+        def pieces(t1, t2, loc=big):
+            a1, a2 = np.meshgrid(1j * t1, 1j * t2, indexing="ij")
+            return (*two_sums(loc, a1, a2), log_a(loc, (-a1, -a2), (a1, a2)))
+
+        two[eta] = _cheb2(pieces, T, 64, 128)
+        one[eta] = _cheb1(lambda t, loc=big: one_sums(loc, 1j * t), T)
+    return PairModel(E, T, zeta_line(Y), sym_line(E, Y), small, one, two)
+
+
+def t_of_x(x: ArrayLike, la: float) -> np.ndarray:
+    x = np.asarray(x, dtype=float)
+    t = math.pi * x / (la - np.euler_gamma)
+    for _ in range(40):
+        t = t - (theta(t, la) - math.pi * x) / dtheta(t, la)
+    return t
+
+
+def theta(t: ArrayLike, la: float) -> np.ndarray:
+    t = np.asarray(t, dtype=float)
+    return t * la + np.imag(loggamma(1 + 1j * t.ravel())).reshape(t.shape)
+
+
+def dtheta(t: ArrayLike, la: float) -> np.ndarray:
+    t = np.asarray(t, dtype=float)
+    return la + np.real(digamma(1 + 1j * t.ravel())).reshape(t.shape)
+
+
+def _x_factor(a: np.ndarray, la: float) -> np.ndarray:
+    lg = loggamma(np.concatenate([(1 - a).ravel(), (1 + a).ravel()])).reshape(2, *a.shape)
+    return np.exp(-2 * a * la + lg[0] - lg[1])
+
+
+def densities(model: PairModel, L: EllipticL, x1: ArrayLike,
+              x2: ArrayLike) -> tuple[np.ndarray, np.ndarray]:
+    la = math.log(L.A)
+    eps = L.root_number
+    eta = kronecker(L.d, model.E.conductor)
+    t1, t2 = t_of_x(x1, la), t_of_x(x2, la)
+    if max(t1.max(), t2.max()) > model.T:
+        raise ValueError("the model's t range is too short for this twist")
+    dth1, dth2 = dtheta(t1, la)[:, None], dtheta(t2, la)[None, :]
+    a1 = 1j * t1[:, None]
+    X1 = _x_factor(a1, la)
+    p1 = tuple(z[:, None] for z in model.one_level(eta, t1))
+    b1 = b_term(a1, X1, eps, model.zeta, model.sym, p1)
+    J = 0
+    for sgn in (1, -1):
+        a2 = sgn * 1j * t2[None, :]
+        X2 = _x_factor(a2, la)
+        p2 = tuple(z[None, :] for z in model.one_level(eta, sgn * t2))
+        if sgn == 1:
+            b2 = b_term(a2, X2, eps, model.zeta, model.sym, p2)
+        J = J + j_terms(a1, a2, X1, X2, eps, model.zeta, model.sym, p1, p2,
+                        model.arithmetic(eta, t1, sgn * t2))
+    w2 = (dth1 * dth2 + dth2 * b1.real + dth1 * b2.real + 0.5 * J.real) / (dth1 * dth2)
+    return 1 + b1[:, 0].real / dth1[:, 0], w2
 
 
 def bonferroni(w1: np.ndarray, w2: np.ndarray, h: float) -> tuple[np.ndarray, np.ndarray]:
