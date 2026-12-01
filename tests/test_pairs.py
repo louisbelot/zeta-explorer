@@ -1,20 +1,24 @@
+import dataclasses
 import math
 
 import mpmath
 import numpy as np
 import pytest
 
-from zeta_explorer.elliptic import Curve
+from zeta_explorer.elliptic import Curve, EllipticL
 from zeta_explorer.pairs import (
+    Cheb2,
     bonferroni,
+    densities,
     family_locals,
     log_a,
     one_sums,
+    pair_model,
     rmt_two_level,
     two_sums,
     zeta_line,
 )
-from zeta_explorer.ratios import twist_arithmetic
+from zeta_explorer.ratios import twist_arithmetic, twist_density
 from zeta_explorer.rmt import gap, odd_orthogonal_n
 
 E11 = Curve(0, -1, 1, 0, 0)
@@ -115,3 +119,37 @@ def test_one_level_pieces_match_hks(eta):
 def test_mixed_derivative_does_not_see_the_bad_prime():
     D = [two_sums(family_locals(E11, eta, 600), 0.5j, 1.3j)[0] for eta in (1, -1)]
     assert D[0] == pytest.approx(D[1], abs=1e-14)
+
+
+@pytest.fixture(scope="module")
+def model():
+    return pair_model(E11, 0.6, P=400)
+
+
+def test_model_matches_direct_evaluation(model):
+    L = EllipticL(E11, 5997)
+    x1 = (np.arange(12) + 0.5) * 0.05
+    x2 = (np.arange(12) + 1.0) * 0.05
+    w1, w2 = densities(model, L, x1, x2)
+    full = {eta: family_locals(E11, eta, 400) for eta in (1, -1)}
+    direct = dataclasses.replace(
+        model, small=full, one={k: 0 * v for k, v in model.one.items()},
+        two={k: Cheb2(0 * v.c, v.T) for k, v in model.two.items()})
+    d1, d2 = densities(direct, L, x1, x2)
+    assert np.abs(w1 - d1).max() < 1e-8
+    assert np.abs(w2 - d2).max() < 1e-6
+    assert np.abs(w1 - twist_density(E11, [L.d], x1, P=400)).max() < 1e-6
+
+
+def test_pair_density_is_symmetric(model):
+    L = EllipticL(E11, 5997)
+    x1 = (np.arange(12) + 0.5) * 0.05
+    x2 = (np.arange(12) + 1.0) * 0.05
+    _, w = densities(model, L, x1, x2)
+    _, wt = densities(model, L, x2, x1)
+    assert np.abs(w - wt.T).max() < 1e-9 * np.abs(w).max()
+
+
+def test_model_refuses_short_range(model):
+    with pytest.raises(ValueError):
+        densities(model, EllipticL(E11, 8), [0.5], [1.0])
