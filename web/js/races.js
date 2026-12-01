@@ -32,7 +32,8 @@ export function racePlots(el) {
     const us = Array.from({ length: 401 }, (_, i) => R.bias - 6 + (12 * i) / 400)
     shape = { us, ps: pdf(R, us), delta: bias(R) }
     el.info.textContent =
-      `${R.gamma.length} zeros with |γ| < ${T} from the characters mod ${q} with χ(${a}) ≠ χ(${b}). ` +
+      `${R.gamma.length} zeros with |γ| < ${T} from the characters mod ${q} ` +
+      `with χ(${a}) ≠ χ(${b}). ` +
       `Rubinstein-Sarnak: ${a} mod ${q} leads ${(100 * shape.delta).toFixed(3)}% of the time ` +
       `(logarithmic density); the primes up to ${el.xmax.selectedOptions[0].text} ` +
       `give ${(100 * observed.ahead).toFixed(2)}%.`
