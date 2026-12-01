@@ -183,3 +183,11 @@ def test_rank_four_is_refused():
     t = twists(7, 2, 2)[0]
     with pytest.raises(ValueError):
         basis(model(t.D, 7), 4)
+
+
+def test_rank_two_past_the_old_box():
+    t = twists(5, 4, 2, {(4, 1, 1, 2, 1)})[0]
+    mw = solve(t, 4)
+    assert mw.basis.bound == 4
+    assert mw.basis.regulator == 44
+    assert mw.sha == 1
