@@ -3,6 +3,7 @@ import { dirichletPlots } from "./dirichlet.js"
 import { domainPlot } from "./domain.js"
 import { zExplorer } from "./explorer.js"
 import { primesPlot } from "./primes.js"
+import { racePlots } from "./races.js"
 import { statsPlots } from "./stats.js"
 import { twistPlots } from "./twists.js"
 import { zFunction } from "./zeta.js"
@@ -30,6 +31,17 @@ const redraw = [
     readout: $("l-readout"),
     rows: $("l-rows"),
     rowsReadout: $("l-rows-readout"),
+  }),
+  racePlots({
+    pick: $("race-pick"),
+    xmax: $("race-x"),
+    info: $("race-info"),
+    plot: $("race-plot"),
+    density: $("race-density"),
+    slider: $("race-k"),
+    play: $("race-play"),
+    count: $("race-count"),
+    readout: $("race-readout"),
   }),
   curvePlots({
     section: $("elliptic"),

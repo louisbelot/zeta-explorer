@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>zeta-explorer</title>
-<meta name="description" content="The Riemann zeta function computed from scratch in the browser: phase portrait of the critical strip, the Riemann-Siegel Z function with its zeros and Gram points, primes rebuilt from zeros, and zero statistics near the 10^12th zero, Dirichlet L-functions for any primitive character up to modulus 200, and L-functions of elliptic curves with their quadratic twists.">
+<meta name="description" content="The Riemann zeta function computed from scratch in the browser: phase portrait of the critical strip, the Riemann-Siegel Z function with its zeros and Gram points, primes rebuilt from zeros, and zero statistics near the 10^12th zero, Dirichlet L-functions for any primitive character up to modulus 200, prime races rebuilt from their zeros, and L-functions of elliptic curves with their quadratic twists.">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="js/main.js"></script>
 </head>
@@ -114,6 +114,56 @@
       Zeros with |t| &lt; 20 for every primitive character mod q, one row per Conrey label.
       Real characters give rows symmetric about t = 0; a complex pair gives two rows that are
       mirror images. Click a row to plot it. <span id="l-rows-readout" class="readout">&nbsp;</span>
+    </figcaption>
+  </figure>
+</section>
+
+<section id="races">
+  <h2>Prime races</h2>
+  <p>
+    Primes 3 mod 4 stay ahead of primes 1 mod 4 most of the time. Weighting each prime by log p,
+    the explicit formula for every character χ mod q gives
+    φ(q)(θ(x; a) − θ(x; b))/√x = −Σ<sub>χ</sub> (χ̄(a) − χ̄(b)) Σ<sub>γ</sub> x<sup>iγ</sup>/ρ
+    − φ(q)(P(x; a) − P(x; b))/√x, where P counts the squares and higher powers of primes. The
+    second term is the bias: it tends to the number of square roots of b minus that of a, because
+    squares of primes are never 3 mod 4. Assuming the γ are linearly independent, the sum over
+    zeros behaves like a sum of independent random waves, and its distribution has
+    characteristic function Π J<sub>0</sub>(2|χ̄(a) − χ̄(b)| t/|ρ|) (Rubinstein and Sarnak).
+    The zeros below are computed here, the race from a sieve up to x.
+  </p>
+  <div class="controls">
+    <label>race
+      <select id="race-pick">
+        <option value="4,3,1" selected>3 vs 1 mod 4</option>
+        <option value="3,2,1">2 vs 1 mod 3</option>
+        <option value="5,2,1">2 vs 1 mod 5</option>
+        <option value="5,3,4">3 vs 4 mod 5</option>
+        <option value="8,3,1">3 vs 1 mod 8</option>
+        <option value="8,5,7">5 vs 7 mod 8</option>
+        <option value="12,11,1">11 vs 1 mod 12</option>
+      </select>
+    </label>
+    <label>x up to
+      <select id="race-x">
+        <option value="100000">10⁵</option>
+        <option value="1000000" selected>10⁶</option>
+        <option value="10000000">10⁷</option>
+      </select>
+    </label>
+  </div>
+  <p id="race-info" class="info">&nbsp;</p>
+  <div class="plot"><canvas id="race-plot"></canvas></div>
+  <div class="controls">
+    <button type="button" id="race-play">play</button>
+    <label>zeros <input id="race-k" type="range" min="0" max="1000" value="1000"></label>
+    <span id="race-count" class="readout"></span>
+  </div>
+  <figure>
+    <div class="plot small"><canvas id="race-density"></canvas></div>
+    <figcaption>
+      Limiting distribution of the race, by Fourier inversion of the product of Bessel functions,
+      with the zeros above |γ| = 200 folded into a Gaussian from the density of zeros.
+      <span id="race-readout" class="readout">&nbsp;</span>
     </figcaption>
   </figure>
 </section>
