@@ -1,3 +1,4 @@
+import math
 
 import mpmath
 import numpy as np
@@ -5,6 +6,7 @@ import pytest
 
 from zeta_explorer.elliptic import Curve
 from zeta_explorer.pairs import (
+    bonferroni,
     family_locals,
     log_a,
     one_sums,
@@ -13,6 +15,7 @@ from zeta_explorer.pairs import (
     zeta_line,
 )
 from zeta_explorer.ratios import twist_arithmetic
+from zeta_explorer.rmt import gap, odd_orthogonal_n
 
 E11 = Curve(0, -1, 1, 0, 0)
 
@@ -29,6 +32,33 @@ def test_recipe_is_exact_for_so_odd(n):
     th2 = np.linspace(0.13, 3.03, 9)
     W = rmt_two_level(n, th1, th2)
     assert np.abs(W - so_odd(n, th1[:, None], th2[None, :])).max() < 1e-11
+
+
+def so_odd_grid(n, k):
+    h = math.pi / (k + 1)
+    th1 = (np.arange(k) + 0.5) * h
+    th2 = (np.arange(k) + 1.0) * h
+    w1 = (2 * n - np.sin(2 * n * th1) / np.sin(th1)) / (2 * math.pi)
+    return h, w1, rmt_two_level(n, th1, th2)
+
+
+def test_bonferroni_brackets_the_gap():
+    n, k = 3, 400
+    h, w1, w2 = so_odd_grid(n, k)
+    lo, hi = bonferroni(w1, w2, h)
+    s = np.array([0.3, 0.6, 0.9, 1.2])
+    idx = np.rint(math.pi * s / n / h).astype(int) - 1
+    exact = 1 - gap(odd_orthogonal_n(n), (idx + 1) * h * n / math.pi)
+    assert np.all(lo[idx] - 1e-4 <= exact) and np.all(exact <= hi[idx] + 1e-4)
+    assert hi[idx[0]] - lo[idx[0]] < 0.01 < hi[idx[-1]] - lo[idx[-1]]
+
+
+def test_bonferroni_is_exact_for_one_eigenvalue():
+    h, w1, w2 = so_odd_grid(1, 600)
+    lo, hi = bonferroni(w1, w2, h)
+    s = (np.arange(600) + 1) * h
+    assert np.abs(lo - hi).max() < 1e-10
+    assert np.abs(hi - (s - np.sin(s)) / math.pi).max() < 1e-5
 
 
 @pytest.mark.parametrize("u", [0.3j, -2.2j, 7.9j, 1e-3j])

@@ -249,3 +249,13 @@ def rmt_two_level(n: int, th1: ArrayLike, th2: ArrayLike) -> np.ndarray:
     b2 = b_term(1j * th2, X(1j * th2), -1, rmt_zeta)
     J = sum(j_terms(a1, a2, X(a1), X(a2), -1, rmt_zeta) for a2 in (1j * th2, -1j * th2))
     return (h * h + h * (b1.real + b2.real) + 0.5 * J.real) / math.pi**2
+
+
+def bonferroni(w1: np.ndarray, w2: np.ndarray, h: float) -> tuple[np.ndarray, np.ndarray]:
+    first = h * np.cumsum(w1)
+    C = np.cumsum(np.cumsum(w2, axis=0), axis=1)
+    k = np.arange(len(w1))
+    edge = C[k, k]
+    inner = np.where(k > 0, C[k, k - 1], 0.0)
+    second = h * h * (inner + edge) / 2
+    return first - second / 2, first
