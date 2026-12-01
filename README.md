@@ -1833,6 +1833,92 @@ The one-level density is a sum over all zeros; the first zero depends on all the
 correlation functions, and here the arithmetic that the ratios conjecture puts into
 ρ(x) does not reach them through a single N.
 
+### The two-level density, and where the first zero gets its width
+
+![Two-level density of the odd twists of 11a3 from the ratios conjecture against the pairs of zeros, and the first zero from the Bonferroni bounds](docs/pairs.png)
+
+The first zero depends on every correlation function, so the next thing to try is
+the second one. `pairs.py` runs the ratios recipe with two numerators and two
+denominators, after Mason and Snaith ([arXiv:1509.05250](https://arxiv.org/abs/1509.05250)),
+on the same family. For α = (α₁, α₂) and γ = (γ₁, γ₂) the recipe is a sum over the
+subsets S of {1, 2} whose α_k get swapped by the functional equation:
+
+```
+R(α; γ) ≈ Σ_S w^|S| Π_{k∈S} X(α_k) · Y(α_S; γ) A(α_S; γ)
+Y = Π_k Q(1 + 2α_k) · ZQ(1 + α₁ + α₂) · Π_q ζ(1 + 2γ_q) · ZQ(1 + γ₁ + γ₂) / Π_{k,q} ZQ(1 + α_k + γ_q)
+```
+
+with Q = L(sym² E, s), ZQ = ζQ, α_S the vector with α_k → −α_k for k in S, and A the
+Euler product of the family average divided by the Euler factors of Y. The mean of
+L'/L(1/2 + α₁)·L'/L(1/2 + α₂) is ∂α₁∂α₂R at γ = α. Each swapped index brings a
+factor 1/ζ(1 + γ_k − α_k) that vanishes there, so its derivative is −1 and the
+four terms become
+
+```
+J = ℓ'(1 + α₁ + α₂) + ∂₁∂₂ log A + B₁B₂
+  − w X(α₁) K(α₁) [C₂ + S₁ + ℓ(1 − α₁ + α₂) − ℓ(1 + α₁ + α₂)]   (and 1 ↔ 2)
+  + X(α₁)X(α₂) K̃(α₁)K̃(α₂) A(−α; α) ZQ(1 + α₁ + α₂)ZQ(1 − α₁ − α₂) / (ZQ(1 + α₁ − α₂)ZQ(1 − α₁ + α₂))
+```
+
+where ℓ = (ZQ)'/ZQ, B and K are the one-level pieces from above, C is B without its
+A part, K̃ is K without A, and S₁ = ∂α₂ log A(−α₁, α₂; γ) at γ = α. Moving both
+contours to the line, the pair density in x for t₁ ≠ ±t₂ is
+
+```
+W₂(t₁, t₂) = [θ₁'θ₂' + θ₂' Re b(t₁) + θ₁' Re b(t₂) + ½ Re(J(it₁, it₂) + J(it₁, −it₂))] / (θ₁'θ₂')
+```
+
+with b the one-level boundary value. J(it₁, −it₂) has double poles at t₁ = t₂ in
+two of its terms that cancel, which is the repulsion. Checks:
+
+- With ζ(1 + u) replaced by 1/(1 − e^(−u)), Q = A = 1 and X(α) = e^(−(2N + 1)α),
+  the same code gives the two-level density of Haar SO(2N + 1),
+  K(θ,θ)K(φ,φ) − K(θ,φ)² with K = S_2N(θ − φ) − S_2N(θ + φ), to 2e-13 at N = 2, 4
+  and 7. Nothing in the swapped terms is fitted, so this pins the bookkeeping of all
+  four subsets.
+- ∂₁∂₂ log A, S₁ and S₂ from closed forms per prime against central differences of
+  the Euler product itself, to 1e-6. log A(α; α) = 0 to 1e-13. The one-level pieces
+  equal `ratios.twist_arithmetic` to 1e-12.
+- The Bonferroni bounds below bracket the Fredholm gap probability of SO(7), and are
+  exact for SO(3), where W₂ = 0.
+
+The Euler products are the slow part: 1,229 primes for every pair (t₁, t₂). Small
+primes make A oscillate with many slowly decaying harmonics, so primes up to 50 are
+summed exactly for each twist and the rest go into a 128 × 256 Chebyshev fit in
+(t₁, t₂) per value of χ_d(11), to 1e-7 absolute (310 s for both). Precision matters
+more than it looks, because the double poles cancel: an error of 1e-3 in A turned
+into errors of 50 in W₂ next to the diagonal before I tightened it. The model now
+matches a direct sum over all primes to 2e-9, and the grids keep every evaluation
+half a step away from the diagonal. Averaging W₂ over the 842 odd twists on a 0.04
+grid takes 417 s on 14 processes.
+
+On cells of 0.25 × 0.25 over [0, 3]² (the 61 off-diagonal cells where SO(odd) expects
+at least 5 of the 1,602 unordered pairs):
+
+| model | χ² |
+|---|---|
+| ratios conjecture, two-level | 53.2 |
+| SO(odd), N → ∞ | 549.2 |
+
+For the first zero, the counting function C(s) of zeros in (0, s] gives
+E C − E C(C − 1)/2 ≤ P(first ≤ s) ≤ E C, and both moments are integrals of W₁ and W₂.
+The band from the ratios conjecture is narrow up to s ≈ 1.3, because pairs are rare
+that close to the center:
+
+| | P(first ≤ s), largest gap to the data on s ≤ 1.3 | P(first > 1.28) |
+|---|---|---|
+| data, 842 odd twists | | 4.4% |
+| ratios conjecture, Bonferroni band | 0.017 to 0.019 | 3.6% to 3.8% |
+| SO(odd), N → ∞, band | 0.15 | at most 7.6% |
+| SO(2N_eff + 1), N_eff per twist | 0.118 | 14.4% |
+
+So the ratios conjecture, with its arithmetic in the second correlation function as
+well as the first, does carry the narrowness of the first zero that no single N
+reproduces. The largest gap, 0.019, is under the 5% KS critical value 0.047 for 842
+twists. Near the center the predicted W₂ is slightly negative (the smallest conductors,
+d = 8, 29 or 61 for instance, get negative values in both W₁ and W₂ near x = 0.35,
+as the one-level formula already gave them), so for s < 1 the band is inverted by up to 0.003.
+
 ### Twists over F_q(t), where the matrix is literal
 
 ![Lowest eigenangle of the rank 0 even twists of the Legendre curve over F_7(t), the central values, and the KS distance as q grows](docs/funcfield.png)
