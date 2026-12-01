@@ -133,6 +133,7 @@ The same numerics also run in the browser at
 a phase portrait you can pan and zoom, a Z(t) explorer that marks zeros and Gram
 points up to t = 10⁹, the explicit formula building ψ(x) one zero at a time,
 Z(t, χ) with its zeros for every primitive Dirichlet character up to modulus 200,
+prime races mod q rebuilt from those zeros with their Rubinstein-Sarnak densities,
 and Z(t) for any semistable elliptic curve with its central order and the central
 values of its quadratic twists.
 
@@ -4180,6 +4181,25 @@ the rank counts of the family with the distribution of |Sha| in rank 0. The test
 compare L-polynomials, root numbers, ranks, fibers, χ and |Sha| · Reg with the Python
 values on 25 twists, the eigenangles with numpy's roots to 1e-9, and the rank counts
 of four whole families.
+
+Prime races are the fifth. `web/js/race.js` takes every nonprincipal character mod q
+with χ(a) ≠ χ(b), finds the zeros of its primitive inducing character below |γ| = 200
+with the same Z(t, χ) sign changes as the Dirichlet section (both signs for a complex
+character, since its conjugate's zeros are the mirror images), and gives each one the
+amplitude 2|χ̄(a) − χ̄(b)|/|ρ|. The zeros above 200 go into a Gaussian whose variance
+comes from the density of zeros, (log(qT/2π) + 1)/(2πT) per side, instead of the exact
+sum through L'/L(1, χ) that `bias.py` uses. The density δ is Gil-Pelaez on
+Π J₀(r t)·e^(−V t²/4), with J₀ from the midpoint rule on its integral. For the five
+races in the tests δ lands within 7e-6 of Fiorilli and Martin's table, and each race
+takes about 90 ms in node, zeros included. The plot is φ(q)(θ(x; a) − θ(x; b))/√x from a
+sieve up to 10⁷ against the explicit formula with the first K zeros and the exact
+prime-power term, which is where the bias comes from: for mod 4 it climbs from 1.50 at
+x = 300 to 1.95 at 10⁵ on its way to 2. Adding the zeros one at a time with the play
+button shows the curve locking onto the race. With the 122 zeros of χ₄ below 200 the
+explicit formula is off by 0.16 on average over 300 ≤ x ≤ 10⁵ (0.09 with the 667 zeros
+below 800), almost all of it ringing at the jumps. The share of log x where π(x; a)
+leads agrees with `bias.observed_density` to all digits, 0.93028 for mod 4 up to 10⁶:
+the early ties weigh a lot in log measure.
 
 `python -m zeta_explorer.site` writes the three data files: the trimmed
 Riemann-Siegel coefficients, the first 10,000 zeros, and the spacing histogram and
