@@ -332,9 +332,8 @@ def cover(p: int, e: Roots, cls: Klass) -> tuple[tuple[conic.Form, ...], list]:
     d1, d2 = cls
     c = (d1, pscale(d2, -1, p), pscale(psub(e[1], e[0], p), -1, p))
     phi = conic.parametrize(c, conic.reduce_point(c, conic.solve(c, p), p), p)
-    local = [(P, [d for d in conic.discs(phi, P, p) if d.e > 0])
-             for P in conic.bad_primes(phi, p)]
-    return phi, local
+    near = [(P, [d for d in conic.discs(phi, P, p) if d.e > 0]) for P in conic.bad_primes(phi, p)]
+    return phi, near
 
 
 def _weights(M: Model, bound: int, cls: Klass) -> tuple[int, int, int]:
@@ -359,10 +358,10 @@ def _lift(M: Model, U: conic.Vec, bound: int, cls: Klass) -> Point | None:
 
 def _boxes(M: Model, bound: int, cls: Klass):
     p = M.p
-    phi, local = cover(p, M.e, cls)
+    phi, near = cover(p, M.e, cls)
     rho = conic.depth_at_infinity(phi, _weights(M, bound, cls), p)
-    for combo in itertools.product(*[[None, *ds] for _, ds in local]):
-        conds = [(P, d) for (P, _), d in zip(local, combo, strict=True) if d is not None]
+    for combo in itertools.product(*[[None, *ds] for _, ds in near]):
+        conds = [(P, d) for (P, _), d in zip(near, combo, strict=True) if d is not None]
         m = (sum(d.e * deg(P) for P, d in conds) + rho) // 2
         rows = conic.lattice(conds, p) if conds else [((1,), ()), ((), (1,))]
         rows.sort(key=lambda v: -max(deg(x) for x in v if x))
@@ -378,6 +377,7 @@ def search_size(M: Model, bound: int, cls: Klass) -> tuple[int, int]:
     if top < 0:
         return 0, 0
     box = (p - 1) // 2 * sum(p**d for d in range(top + 1)) * sum(p**j for j in range(bound + 1))
+
     def monic(n):
         return (p ** (n + 1) - 1) // (p - 1) if n >= 0 else 0
 
