@@ -2517,3 +2517,80 @@ Design notes:
 Next: the conic parametrization of the 2-coverings to push the box further (the six
 unproven twists over F_5 at deg 4 and the seven over F_3 at deg 6 need (P·O) ≥ 4), or
 the two-level density of the odd twists from the ratios conjecture.
+
+## 2026-12-01: Searching on the conic, and the F_q(t) twists in the browser
+
+- `conic.py`: conics over F_q(t). Lagrange's descent for ax² + by² = z² (square roots
+  mod each prime by Tonelli-Shanks in F_q[t]/P, CRT, then a′ = (r² − b)/a of smaller
+  degree), `solve` for aX² + bY² + cZ² = 0, `reduce_point`, the projection
+  parametrization Φ = Q(d)P₀ − 2B(P₀, d)d, resultants of binary quadratic forms, a
+  residue tree giving the discs of P¹(O_P) where v_P(gcd Φ) is constant, the same tree
+  at ∞ for the degree bound, and weak Popov reduction for the lattice of each disc
+  class.
+- `heights.conic_points`: the Selmer-class search run on the first quadric of the
+  2-covering, d₁U₁² − d₂U₂² = (e₂ − e₁)w², with the second quadric as the filter.
+  `heights.box_points` is the old search, `heights.search_size` counts both, and
+  `heights.points` takes the box unless it has more than four times as many
+  candidates.
+- `plot.plot_search`, docs/search.png.
+- `web/js/funcfield.js` and `web/js/twists.js`: the Legendre twists over F_q(t) in
+  the browser, with L-polynomials, eigenangles, Kodaira fibers, Tamagawa numbers and
+  |Sha| · Reg for one twist and rank counts with the |Sha| distribution for the whole
+  family.
+
+Checks:
+
+- The conic search returns exactly the box's points in every Selmer class of 12
+  twists (F_5 deg 2 at B = 2, F_3 deg 3 at B = 2, F_3 deg 4 at B = 3), and both equal
+  the brute-force point set on two twists over F_3.
+- For random conics over F_3 and F_5 and every primitive (s, r) of degree ≤ 2, the
+  deepest disc containing (s : r) gives exactly v_P of the gcd of the three values.
+  The bound max_i(deg Φ_i − β_i) ≥ 2 max(deg s, deg r) − ρ holds for every pair and is
+  attained.
+- Descent solutions satisfy ax² + by² = z² for random a, b over F_3 to F_11, and the
+  insoluble 2x² + ty² = z² over F_3 is refused.
+- The JS port gives the same L-polynomials, root numbers, ranks, χ, fibers and
+  |Sha| · Reg as Python on 25 twists, eigenangles within 1e-9 of numpy's roots, and the
+  same rank counts on four whole families (F_3 deg 6, F_5 deg 4, F_7 deg 3, F_13 deg 2).
+
+Benchmarks (D = t⁴ + 2t³ + t² + t + 2 over F_3, four classes, one core):
+
+| B | box candidates | conic candidates | box | conic |
+|---|---|---|---|---|
+| 3 | 64,720 | 9,848 | 0.14 s | 0.12 s |
+| 5 | 5,306,392 | 88,694 | 11.8 s | 0.97 s |
+| 8 | 3.9e9 | 2,276,736 | | 24 s |
+| 9 | 3.5e10 | 7,184,499 | | 77 s |
+
+Results:
+
+- Rank 1 over F_3 at deg D = 4: 13 of 16 generators proven (was 11), two new ones of
+  height 20 at (P·O) = 8. The other three have |Sha| · Reg = 28, 28, 32 with
+  dim Sel₂ = 3, which forces |Sha| = 1 and (P·O) ≥ 11.
+- Rank 1 over F_5 at deg D = 3: 27 of 37 (was 23), new heights 25/2 at (P·O) = 5 and
+  33/2 at (P·O) = 7.
+- Rank 2 over F_5 at deg D = 4: 32 of 34 (was 28), new ones at (P·O) ≤ 4, Reg up to 96.
+- Ranks 2 and 3 over F_3 at deg D = 6: 18 of 20 (was 13), Reg 191 at (P·O) = 6 and
+  239 at (P·O) = 7.
+- |Sha| = 1 for every new generator and basis.
+
+Design notes:
+
+- The common factor κ = gcd Φ(s, r) is what makes a single degree bound weak: it can
+  have degree near deg(abc), and a bound that allows it everywhere would add a
+  factor q^(deg κ) to the search. It is only large on residue discs, and on a disc the
+  congruence it imposes has index q^(deg κ) too, so splitting by disc class costs
+  about the same per class as the generic case.
+- At ∞ the analysis uses one ρ for all of P¹(O_∞). Splitting at ∞ as well would
+  make the count intrinsic, but conditions on leading coefficients are not lattices.
+- The base point from the descent can be large (weight 17 against a Holzer-style 10
+  on one class). The walk along small (s, r) fixes most classes; a proper Mordell
+  reduction would fix the rest.
+- A conic candidate costs about 11 μs against 2.2 μs for a box candidate, so
+  `points` keeps the box until it has more than four times as many candidates.
+- Selmer ranks are not in the browser: `bsd.local_image` finds local images by a
+  random search, which is not worth porting as is.
+
+Next: a second 2-descent on the quartic y² = g(s, r) that the conic leaves behind, which
+would halve the exponent again and reach the generators at (P·O) ≥ 11, or the
+two-level density of the odd twists from the ratios conjecture.
