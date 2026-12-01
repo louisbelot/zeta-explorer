@@ -2594,3 +2594,115 @@ Design notes:
 Next: a second 2-descent on the quartic y² = g(s, r) that the conic leaves behind, which
 would halve the exponent again and reach the generators at (P·O) ≥ 11, or the
 two-level density of the odd twists from the ratios conjecture.
+
+## 2026-12-01: The two-level density of the odd twists
+
+Built `pairs.py`: the ratios conjecture with two numerators and two denominators for
+the quadratic twists of 11a3, turned into the pair density of zeros, and the first
+zero from Bonferroni bounds on the counting function.
+
+- `j_terms` assembles ⟨L'/L(1/2 + α₁) L'/L(1/2 + α₂)⟩ from the four subsets of the
+  recipe. The zeta-like pieces come in as callables returning value, log derivative
+  and its derivative, so the same code runs with ζ and L(sym² E) or with the
+  random-matrix z(u) = 1/(1 − e^(−u)).
+- `Line`: Chebyshev series of (s − 1)ζ(s) and L(sym² E, s) on Re s = 1, using
+  f(1 − iy) = conj f(1 + iy) to halve the evaluations; derivatives from the series,
+  the pole of ζ handled analytically.
+- `family_locals`, `log_a`, `one_sums`, `two_sums`: the family-averaged Euler factors
+  with χ_d(p) ∈ {−1, 0, 1} weighted p/2(p + 1), 1/(p + 1), p/2(p + 1) and the bad prime
+  fixed by η = χ_d(11); closed forms per prime for ∂₁∂₂ log A, the two mixed S terms
+  and A(−α; α).
+- `pair_model`: primes up to 50 summed exactly per twist, primes up to 10⁴ in a
+  128 × 256 Chebyshev fit in (t₁, t₂) and a 1D fit for the one-level pieces.
+  `densities` gives W₁ and W₂ for one twist in its unfolded x; `bonferroni` gives the
+  bounds on P(first ≤ s).
+- `plot.plot_pairs`: the predicted W₂ with the observed pairs, the conditional density
+  given a zero in [0.8, 1.2), and the first-zero CDF against the bands.
+
+Checks:
+
+- With the random-matrix pieces the code returns the SO(2N + 1) two-level density
+  det[K] with K = S_2N(θ − φ) − S_2N(θ + φ) to 2e-13 at N = 2, 4, 7.
+- Closed-form derivatives against central differences of the Euler product (1e-7),
+  log A(α; α) = 0 to 1e-13, one-level pieces equal to `twist_arithmetic` to 1e-12, the
+  mixed derivative independent of η.
+- Bonferroni bounds bracket the SO(7) Fredholm gap at four points and are exact for
+  SO(3).
+- The fitted model against a direct sum over all 1,229 primes for three twists: W₁ to
+  5e-11, W₂ to 2e-9. W₁ against the existing one-level code (P = 10⁵) to 2e-4, the
+  difference being the prime cutoff.
+
+Results (842 odd twists with 5 ≤ d ≤ 6000, zeros recomputed to x = 3.5 in 258 s):
+
+- Pair counts on 0.25 cells: χ² 53.2 on 61 cells against the ratios W₂, 549.2 against
+  the SO(odd) limit.
+- First zero: the Bonferroni band from the ratios W₁ and W₂ is at most 0.003 wide up
+  to s = 1.3 and stays within 0.019 of the empirical CDF (KS critical 0.047). SO(odd)
+  at N → ∞ is off by 0.15, the SO(2N_eff + 1) mixture by 0.118.
+- P(first > 1.28): data 4.4%, ratios 3.6% to 3.8%, SO(odd) band up to 7.6%, N_eff
+  mixture 14.4%. The narrow first zero is in the arithmetic of the pair correlation.
+
+Design notes:
+
+- The swapped terms only see the derivative of the vanishing factor
+  1/ζ(1 + γ_k − α_k), which is −1. That is the whole reason the four terms are
+  short; the S₁ term needs ∂α₂ log A at a point where the first variable is −α₁,
+  which is a new Euler product, not a one-level piece.
+- J(it₁, −it₂) has 1/δ² terms from ℓ' and from the SO-type term that cancel at
+  t₁ = t₂, and the 1/δ terms only cancel through the real part. Every piece must be
+  consistent: with a 1e-3 Chebyshev tolerance W₂ was off by 50 next to the
+  diagonal. With one prime cutoff for every piece and 1e-7, the error is 2e-9.
+- Fitting the whole Euler product failed: p = 2 has x = 2^(−1/2), and the harmonics
+  e^(ikt log 2) decay like 0.7^k. Splitting at p = 50 leaves an analytic remainder of
+  size 0.02 that the 2D fit handles.
+- The grids put x₁ at midpoints and x₂ at nodes (j + 1)h, so no evaluation is closer
+  than h/2 to the diagonal, and the double integral is still second order.
+- Small conductors (d = 8, 29, 61) get negative W₁ near x = 0.35 from the existing
+  one-level formula, and W₂ inherits it. The family average is still a good fit, but
+  per twist these are not densities of anything.
+
+
+## 2026-12-01: Prime races in the browser
+
+Built `web/js/race.js` and `web/js/races.js`: the Rubinstein-Sarnak picture of
+`bias.py` as a page section, with the zeros computed in the browser.
+
+- `raceTerms` takes one character per conjugate pair mod q with χ(a) ≠ χ(b) and its
+  primitive inducing character (`inducing` matches values on the units mod q).
+- `race` collects the zeros below |γ| = 200 with `lZeros`, the coefficients
+  −2(χ̄(a) − χ̄(b)), and a tail variance from the density of zeros instead of the
+  L'/L(1, χ) sum.
+- `bias` and `pdf` are Gil-Pelaez and Fourier inversion on Π J₀(r t)·e^(−V t²/4).
+- `observedRace` sieves to x and returns φ(q)(θ(x; a) − θ(x; b))/√x, the exact
+  prime-power term φ(q)(P(x; a) − P(x; b))/√x, and the share of log x where
+  π(x; a) > π(x; b).
+- The section: seven races, x up to 10⁵, 10⁶ or 10⁷, the explicit formula with a
+  zero slider and a play button, and the limiting density with the lead shaded.
+
+Checks (node, 75 tests in all):
+
+- δ for (3; 2, 1), (4; 3, 1), (5; 2, 1), (8; 3, 1), (12; 11, 1) within 7e-6 of
+  Fiorilli-Martin at T = 200 (test tolerance 2e-5); δ(a, b) + δ(b, a) = 1.
+- The pdf integrates to 1 and its positive part to δ.
+- Explicit formula against the θ race for mod 4 on 300 ≤ x ≤ 10⁵: mean error 0.026,
+  mean absolute error 0.16 with 122 zeros and 0.09 with 667.
+- Lead shares equal to `bias.observed_density` to 1e-12 (0.93028 for mod 4 and
+  0.80838 for mod 12 up to 10⁶).
+
+Design notes:
+
+- My first version put the asymptotic bias N(b) − N(a) in place of the prime powers
+  and was off by 0.31 on average: at x = 300 the squares of primes below 17 add up to
+  1.50 for mod 4, not 2. Using the exact prime-power term makes the formula exact up
+  to the zeros and shows the bias arriving.
+- The observed share first used the sign of the θ race. The classical statement is
+  about counts, and the two differ at finite x (0.931 for the θ race against 0.941
+  for the counts, mod 4 up to 10⁷).
+- Each race takes about 90 ms in node, zeros and sieve to 10⁷ included, so there is no
+  worker.
+- I could not open the page in a browser this run; the module is syntax-checked and
+  every function behind the plots is covered by the node tests.
+
+Next: the heat-flow half of the browser animations, which needs the contour shift
+from `heat.py` to keep H_t(x) accurate past x = 60, then the three-level term or the
+second descent.
