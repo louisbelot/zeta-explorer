@@ -2719,3 +2719,58 @@ Then the heat flow, `web/js/heat.js` and `web/js/heatflow.js`:
 
 Next: the three-level term, which would make the first-zero Bonferroni band two-sided
 past s = 1.3, or the second descent on the quartic the conic search leaves behind.
+
+## 2026-12-02: Murmurations of level 1 eigenforms
+
+Murmurations of level 1 Hecke eigenforms in the weight aspect, `murmur.py`.
+
+What it computes: for weights k in one class mod 4 with |k − K| ≤ H, the sum over all
+eigenforms of λ_f(p) = a_f(p)/p^((k−1)/2) for every prime p up to 2N, N the analytic
+conductor (e^ψ(K/2)/2π)², and the log p weighted bin averages of ε·√N times the mean,
+against the measure ν that Bober, Booker, Lee and Lowry-Duda (arXiv:2310.07746) proved
+is the limit under GRH.
+
+Design notes:
+
+- No eigenforms are computed. The Eichler-Selberg formula gives Σ_f λ_f(p) as a sum
+  over t² < 4p of H(4p − t²) sin((k − 1)φ_t)/√(4p − t²), and over a weight window in
+  steps of 4 the sines sum to a Dirichlet kernel, sin((k₀ − 1 + 2(J − 1))φ)
+  sin(2Jφ)/sin(2φ). The whole window is one vectorized pass over the (p, t) pairs:
+  21 million pairs, 1.9 s for weights 3700 to 4300.
+- Hurwitz class numbers up to 4P come from counting reduced forms: for each (a, b) the
+  discriminants 4ac − b² form an arithmetic progression in c, so each (a, b) is one
+  strided numpy slice. Weight ½ on (a, 0, a) and ⅓ on (a, a, a).
+- p = 2, t = ±2 lands on sin(2φ) = 0 exactly (φ = π/4), so the kernel needs the
+  l'Hôpital limit there. A test covers it.
+- ν has two forms. The Dirichlet side is a sum of point masses at y = (q/a)² with q
+  squarefree; truncating at q ≤ Q and putting back the missing q as their mean
+  density μ(q)²/(2ζ(2)φ(q)σ(q)) makes the error tiny (1e−8 between Q = 1000 and
+  3000). The Fourier side, ½ Σ c(t) ∫ cos(2πt/√y) dy with c(t) built on the Artin
+  constant, uses Fejér weights and the closed form of the integral through Ci; it
+  converges like 1/T and agrees with the Dirichlet side to 2e−5 at T = 6000.
+- My first test asserted density ½ on [2.5, 3.5] and got 0.06. The ½ is the t = 0
+  term, and it is the local density only as y → 0 (0.4991 on [0.0005, 0.001]); above
+  y = 1 a small q has no atoms at all because a ≥ 1 forces y ≤ q².
+- At finite K the atoms smear because the window mixes conductors: weight k has its
+  own N_k, and with H/K = 7.5% the atom at y = 1 spreads over 0.85 to 1.15. The
+  finite-window prediction averages ν(E·N/N_k)/(|E|·N/N_k)·√(N/N_k) over the window
+  with weights dim S_k. It has no free parameter.
+
+Checks (17 tests, 6 s):
+
+- Hurwitz table against `hecke.hurwitz` for n ≤ 2500; window sums against exact
+  `hecke.trace` (k up to 98, p ≤ 80) and the weight 36 eigenvalues to 1e−12.
+- Artin constant against the product over primes below 10⁶ to 1e−7.
+- Atom at y = 1 equal to 6/π² to 1e−3; endpoint atoms count half.
+- Data against the finite-window prediction, bins of 0.1 on [0.2, 2]: largest error
+  0.09 at K = 1000 (H = 100), 0.03 and 0.05 for the two classes at K = 4000 (H = 300),
+  on values from 0.02 to 3.05. Both classes give the same curve once multiplied by the
+  root number (−1)^(k/2).
+
+Cowan's ratios-conjecture paper (arXiv:2408.12723) states the twist case only as an
+averaged explicit-formula identity, so the murmuration density for the quadratic twists
+of 11a3 still has to be derived from Huynh-Miller-Morrison's lemmas before the twist data
+means anything.
+
+Next: the harmonic-weight version from the Petersson formula, where averaging J_(k−1)
+over k ≡ r mod 4 collapses through the Bessel generating function, and the twist family.
