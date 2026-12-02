@@ -64,7 +64,7 @@ def murmuration(K: int, H: int, delta: int, edges: np.ndarray) -> np.ndarray:
     ps, S = trace_sums(int(edges[-1] * N), k0, J)
     dim = sum(dimension(k0 + 4 * i) for i in range(J))
     y = ps / N
-    keep = y >= edges[0]
+    keep = (y >= edges[0]) & (y < edges[-1])
     b = np.digitize(y[keep], edges) - 1
     lp = np.log(ps[keep])
     num = np.bincount(b, lp * S[keep], len(edges) - 1)
