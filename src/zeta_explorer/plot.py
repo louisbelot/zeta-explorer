@@ -2708,3 +2708,45 @@ def plot_pairs(
     left.grid(False)
     fig.tight_layout()
     return fig
+
+
+def plot_murmur(
+    edges: ArrayLike, signed: dict[str, ArrayLike], finite: ArrayLike,
+    cumulative: dict[str, tuple[ArrayLike, ArrayLike]], limit: tuple[ArrayLike, ArrayLike],
+    K: int, H: int,
+) -> Figure:
+    import matplotlib.pyplot as plt
+
+    fig, (left, right) = plt.subplots(1, 2, figsize=(12, 4.8), facecolor=SURFACE,
+                                      gridspec_kw={"width_ratios": [1.35, 1]})
+    edges = np.asarray(edges, dtype=float)
+    mid = (edges[1:] + edges[:-1]) / 2
+    left.axhline(0, color=INK_SECONDARY, linewidth=0.6)
+    left.stairs(np.asarray(finite, dtype=float), edges, color=ACCENT, linewidth=1.5,
+                label=f"BBLL measure, averaged over the {K - H} ≤ k ≤ {K + H} conductors")
+    for (label, r), (color, marker) in zip(signed.items(), [(SERIES, "o"), (INK, "x")],
+                                           strict=True):
+        left.plot(mid, r, marker, color=color, markersize=3.2, label=label)
+    left.set_xlim(edges[0], edges[-1])
+    left.set_xlabel("y = p / N", color=INK)
+    left.set_ylabel("ε · √N · mean of λ_f(p)", color=INK)
+    left.set_title(f"Level 1 eigenforms, weights {K - H} to {K + H}", color=INK, fontsize=11,
+                   loc="left")
+    left.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="upper left")
+
+    y, c = limit
+    right.step(y, c, where="post", color=ACCENT, linewidth=1.6, label="ν((y₀, y]), the limit")
+    for (label, (x, v)), color in zip(cumulative.items(), ORDINAL[1:], strict=False):
+        right.plot(x, v, color=color, linewidth=1.2, label=label)
+    right.plot(y, (np.asarray(y) - y[0]) / 2, color=INK_SECONDARY, linewidth=0.9, linestyle=":",
+               label="(y − y₀) / 2")
+    right.set_xlim(y[0], y[-1])
+    right.set_xlabel("y", color=INK)
+    right.set_ylabel("cumulative", color=INK)
+    right.set_title("The atoms of ν emerge as K grows", color=INK, fontsize=11, loc="left")
+    right.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="upper left")
+    for ax in (left, right):
+        ax.set_facecolor(SURFACE)
+        _style(ax)
+    fig.tight_layout()
+    return fig
