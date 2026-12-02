@@ -5,8 +5,12 @@ import pytest
 
 from zeta_explorer.hecke import eigenforms, hurwitz, trace
 from zeta_explorer.murmur import (
+    atoms,
     conductor,
     hurwitz_table,
+    murmuration,
+    nu,
+    predicted,
     trace_sums,
     weights,
 )
@@ -46,3 +50,40 @@ def test_weights_pick_one_class():
 
 def test_conductor_is_the_analytic_conductor():
     assert conductor(1000) == pytest.approx((999 / (4 * math.pi)) ** 2, rel=1e-6)
+
+
+def test_density_tends_to_one_half_near_zero():
+    assert nu(0.0005, 0.001) / 0.0005 == pytest.approx(0.5, abs=0.002)
+    assert nu(2.5, 3.5) < 0.1
+
+
+def test_atoms_sit_at_squares_of_rationals():
+    y, w, rest = atoms(1, 1.2, 300)
+    q_over_a = np.sqrt(y)
+    assert np.all((y >= 1) & (y <= 1.2)) and np.all(w > 0) and 0 < rest < 1e-2
+    assert all(any(abs(q_over_a[i] * a - round(q_over_a[i] * a)) < 1e-9 for a in range(1, 300))
+               for i in range(0, len(y), 97))
+
+
+def test_atom_at_one():
+    assert nu(0.99, 1.01) - nu(0.99, 0.999) - nu(1.001, 1.01) == pytest.approx(
+        6 / math.pi**2, abs=1e-3)
+
+
+def test_endpoints_count_half():
+    assert nu(1, 1.1) + nu(0.9, 1) == pytest.approx(nu(0.9, 1.1), abs=1e-12)
+
+
+def test_murmuration_follows_the_prediction():
+    edges = np.arange(0.2, 2.0001, 0.1)
+    P = predicted(4000, 300, 0, edges)
+    for delta in (0, 1):
+        r = murmuration(4000, 300, delta, edges)
+        assert np.max(np.abs(r - P)) < 0.06
+
+
+def test_sign_follows_the_root_number():
+    edges = np.array([0.8, 1.2])
+    even = murmuration(1000, 60, 0, edges)[0]
+    odd = murmuration(1000, 60, 1, edges)[0]
+    assert even > 1 and odd > 1
