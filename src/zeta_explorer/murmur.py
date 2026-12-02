@@ -8,6 +8,7 @@ import numpy as np
 from zeta_explorer.explicit import primes
 from zeta_explorer.hecke import dimension
 
+ARTIN = 0.37395581361920228805
 ZETA2 = math.pi**2 / 6
 
 
@@ -121,3 +122,26 @@ def predicted(K: int, H: int, delta: int, edges: np.ndarray, Q: int = 2000) -> n
         F = cw[np.searchsorted(y, x)] + x * rest
         out += dk * np.diff(F) / (np.diff(edges) * math.sqrt(rk))
     return out / dims.sum()
+
+
+def coefficients(T: int) -> np.ndarray:
+    c = np.full(T + 1, ARTIN)
+    for p in primes(T):
+        c[p::p] *= p * (p - 1) / (p * p - p - 1)
+    c[0] = 1.0
+    return c
+
+
+def _cos_integral(t: int, u: float, v: float) -> float:
+    w = 2 * math.pi * t
+
+    def F(s: float) -> float:
+        return float(-math.cos(w * s) / s**2 + w * math.sin(w * s) / s - w * w * mpmath.ci(w * s))
+
+    return F(1 / math.sqrt(u)) - F(1 / math.sqrt(v))
+
+
+def nu_fourier(u: float, v: float, T: int = 4000) -> float:
+    c = coefficients(T)
+    s = sum(c[t] * (1 - t / (T + 1)) * _cos_integral(t, u, v) for t in range(1, T + 1))
+    return 0.5 * (v - u) + s

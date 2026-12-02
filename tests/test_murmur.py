@@ -3,13 +3,17 @@ import math
 import numpy as np
 import pytest
 
+from zeta_explorer.explicit import primes
 from zeta_explorer.hecke import eigenforms, hurwitz, trace
 from zeta_explorer.murmur import (
+    ARTIN,
     atoms,
+    coefficients,
     conductor,
     hurwitz_table,
     murmuration,
     nu,
+    nu_fourier,
     predicted,
     trace_sums,
     weights,
@@ -52,6 +56,11 @@ def test_conductor_is_the_analytic_conductor():
     assert conductor(1000) == pytest.approx((999 / (4 * math.pi)) ** 2, rel=1e-6)
 
 
+def test_artin_constant():
+    p = primes(10**6).astype(float)
+    assert ARTIN == pytest.approx(np.prod(1 - 1 / (p * (p - 1))), abs=1e-7)
+
+
 def test_density_tends_to_one_half_near_zero():
     assert nu(0.0005, 0.001) / 0.0005 == pytest.approx(0.5, abs=0.002)
     assert nu(2.5, 3.5) < 0.1
@@ -72,6 +81,21 @@ def test_atom_at_one():
 
 def test_endpoints_count_half():
     assert nu(1, 1.1) + nu(0.9, 1) == pytest.approx(nu(0.9, 1.1), abs=1e-12)
+
+
+def test_coefficients():
+    c = coefficients(30)
+    assert c[0] == 1
+    assert c[1] == ARTIN
+    assert c[6] == pytest.approx(ARTIN * 2 * 6 / 5)
+    assert c[12] == c[6]
+
+
+@pytest.mark.parametrize("u, v", [(0.5, 1.5), (0.3, 0.45), (1.7, 2.2)])
+def test_both_sides_of_the_density_agree(u, v):
+    exact = nu(u, v)
+    coarse, fine = nu_fourier(u, v, 2000) - exact, nu_fourier(u, v, 6000) - exact
+    assert abs(fine) < 2e-4 and abs(fine) < abs(coarse) / 2
 
 
 def test_murmuration_follows_the_prediction():
