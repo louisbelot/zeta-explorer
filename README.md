@@ -103,7 +103,10 @@ Ramanujan's τ(n) is computed exactly to
 n = 2²⁰, and L(s, Δ) reproduces LMFDB's zeros and Manin's period ratios
 36/691 : 1 : 3. The angles of τ(p) for the 78,498 primes below 10⁶ follow the
 Sato-Tate law, and the Chebyshev functions of Sym^m L(s, Δ) sit near −2√x
-exactly when the root number forces a central zero (m = 3 and 5). Dedekind zeta
+exactly when the root number forces a central zero (m = 3 and 5). Level 1
+eigenforms murmurate: averaged over weights 3700 to 4300 straight from the
+Eichler-Selberg trace formula, ε·λ_f(p) traces out the atomic measure that Bober,
+Booker, Lee and Lowry-Duda proved is the limit. Dedekind zeta
 functions of quadratic fields get real class numbers from cycles of reduced
 indefinite forms, exact values of ζ_K(−1) two ways, and zero spacings that follow
 two independent GUE spectra instead of one. Blocks of Platt's zeros near the
@@ -3408,6 +3411,73 @@ sum(f.lam[0] for f in F) * 2**11.5   # 1080.0 = trace(24, 2)
 fam = family(range(300, 320, 2))     # 252 forms with their zeros below x = 3
 smoothed(fam, [0.5], 1.0, harmonic=True)              # 0.8289
 predicted(fam, [0.5], 1.0, sato_tate, harmonic=True)  # 0.8280
+```
+
+### Murmurations of level 1 eigenforms
+
+Average λ_f(p) = a_f(p)/p^((k−1)/2) over every Hecke eigenform of level 1 and
+weight k in a window around K, and look at it as a function of y = p/N, where
+N = (e^ψ(K/2)/2π)² ≈ ((K − 1)/4π)² is the analytic conductor. The average is of
+size 1/√N and its sign is the root number (−1)^(k/2), so ε·√N times it has a limit
+shape. Bober, Booker, Lee and Lowry-Duda (arXiv:2310.07746) proved under GRH that
+the shape is a measure,
+
+ν = (1/ζ(2)) Σ_(a, q coprime) μ(q)² / (φ(q)² σ(q)) · (q/a)³ · δ at y = (q/a)²,
+
+or, after Poisson summation, ½ Σ_t c(t) cos(2πt/√y) dy with c(0) = 1 and
+c(t) = A·Π_(p | t) p(p − 1)/(p² − p − 1), A the Artin constant. It has an atom at
+every y = (q/a)² with q squarefree, the biggest being 6/π² at y = 1, and it is never
+negative: unlike Zubrilina's weight 2 murmurations, these don't oscillate in sign.
+
+The data side never computes an eigenform. The Eichler-Selberg trace formula gives
+the sum of λ_f(p) over a whole weight at once,
+
+Σ_f λ_f(p) = −Σ_(t² < 4p) H(4p − t²) sin((k − 1)φ_t)/√(4p − t²) − p^(−(k−1)/2),
+cos φ_t = t/(2√p),
+
+with Hurwitz class numbers H(n) tabulated by counting reduced forms (a, b, c) of
+discriminant −n, one strided slice per (a, b), with weight ½ on a(x² + y²) and ⅓ on
+a(x² + xy + y²). The sum over weights k = k₀, k₀ + 4, ... in one class collapses
+too: Σ_j sin((k₀ − 1 + 4j)φ) = sin((k₀ − 1 + 2(J − 1))φ)·sin(2Jφ)/sin(2φ), a
+Dirichlet kernel, so the whole window costs one pass over the (p, t) pairs. One
+class of weights from 3700 to 4300 over the 18,187 primes up to 2N (21 million
+(p, t) pairs) takes 1.9 s.
+The window sum matches `hecke.trace` divided out in exact arithmetic to 1e−12, and
+the eigenvalues of weight 36 to 1e−12; p = 2 has t = ±2 on the flat angle φ = π/4,
+which is handled by l'Hôpital and tested.
+
+The measure is checked two ways. Its Dirichlet side converges in the squarefree
+cutoff Q like 1/Q once the missing q are put back as their mean density
+μ(q)²/(2ζ(2)φ(q)σ(q)); ν([0.5, 1.5]) is 0.69211418 at Q = 1000 and 3000. Its Fourier
+side, with Fejér weights and the y-integrals done in closed form with Ci, agrees to
+2.3e−5 at T = 6000 and the gap falls like 1/T. Near y = 0 the measure has density ½
+(0.4991 on [0.0005, 0.001]); above y = 1 it thins out because a small q has no atom
+past y = q², and on [2.5, 3.5] the density is 0.06.
+
+At finite K the atoms are smeared: each weight in the window has its own conductor,
+so p/N for one k is p/N_k·(N_k/N). Averaging ν over the window's conductors, each
+weight counted dim S_k times and scaled by √(N/N_k), gives a finite-window prediction
+with no free parameter. Against it, with bins of width 0.1 on [0.2, 2], the largest
+error is 0.09 for weights 900 to 1100 and 0.03 (k ≡ 0 mod 4) and 0.05 (k ≡ 2 mod 4)
+for weights 3700 to 4300, on a curve that ranges from 0.02 to 3.05.
+
+![Murmurations of level 1 eigenforms](docs/murmur.png)
+
+Left: both weight classes, signs corrected by the root number, on top of the
+finite-window prediction. Right: the cumulative measure from y₀ = 0.1. Narrowing the
+window relative to K (H/K from 6% to 3.75%) sharpens the step at y = 1 toward the
+limit's jump of 6/π².
+
+```python
+import numpy as np
+from zeta_explorer.murmur import murmuration, nu, nu_fourier, predicted
+
+e = np.array([0.8, 1.2])
+murmuration(4000, 300, 0, e)   # 1.5485, weights 3700 to 4300 with k ≡ 0 mod 4
+murmuration(4000, 300, 1, e)   # 1.5480, k ≡ 2 mod 4, same sign after ε
+predicted(4000, 300, 0, e)     # 1.5545
+nu(0.8, 1.2) / 0.4             # 1.5447, the limit
+nu(0.5, 1.5), nu_fourier(0.5, 1.5, 6000)   # 0.692114, 0.692091
 ```
 
 ### Dedekind zeta of quadratic fields
