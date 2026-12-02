@@ -6,6 +6,9 @@ import mpmath
 import numpy as np
 
 from zeta_explorer.explicit import primes
+from zeta_explorer.hecke import dimension
+
+ZETA2 = math.pi**2 / 6
 
 
 def hurwitz_table(N: int) -> np.ndarray:
@@ -51,3 +54,70 @@ def trace_sums(P: int, k0: int, J: int) -> tuple[np.ndarray, np.ndarray]:
     j = np.arange(J)
     S -= (ps[:, None] ** (-(k0 - 1 + 4 * j[None, :]) / 2)).sum(axis=1)
     return ps, S
+
+
+def murmuration(K: int, H: int, delta: int, edges: np.ndarray) -> np.ndarray:
+    k0, J = weights(K, H, delta)
+    N = conductor(K)
+    edges = np.asarray(edges, dtype=float)
+    ps, S = trace_sums(int(edges[-1] * N), k0, J)
+    dim = sum(dimension(k0 + 4 * i) for i in range(J))
+    y = ps / N
+    keep = y >= edges[0]
+    b = np.digitize(y[keep], edges) - 1
+    lp = np.log(ps[keep])
+    num = np.bincount(b, lp * S[keep], len(edges) - 1)
+    den = np.bincount(b, lp, len(edges) - 1) * dim
+    return (-1) ** delta * math.sqrt(N) * num / den
+
+
+def _arith(Q: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    phi = np.arange(Q + 1, dtype=float)
+    sigma = np.ones(Q + 1)
+    sqfree = np.ones(Q + 1, dtype=bool)
+    for p in primes(Q):
+        phi[p::p] *= 1 - 1 / p
+        sigma[p::p] *= p + 1
+        sqfree[p * p :: p * p] = False
+    return phi, sigma, sqfree
+
+
+def _residual(Q: int, phi: np.ndarray, sigma: np.ndarray, sqfree: np.ndarray) -> float:
+    q = np.flatnonzero(sqfree[1 : Q + 1]) + 1
+    return 0.5 - float(np.sum(1 / (2 * ZETA2 * phi[q] * sigma[q])))
+
+
+def atoms(u: float, v: float, Q: int = 2000) -> tuple[np.ndarray, np.ndarray, float]:
+    phi, sigma, sqfree = _arith(Q)
+    lo_s, hi_s = math.sqrt(u), math.sqrt(v)
+    ys, ws = [], []
+    for q in np.flatnonzero(sqfree[1:]) + 1:
+        a = np.arange(max(1, math.ceil(q / hi_s - 1e-12)), math.floor(q / lo_s + 1e-12) + 1)
+        a = a[np.gcd(a, q) == 1]
+        ys.append((q / a) ** 2)
+        ws.append((q / a) ** 3 / (ZETA2 * phi[q] ** 2 * sigma[q]))
+    y, w = np.concatenate(ys), np.concatenate(ws)
+    order = np.argsort(y)
+    return y[order], w[order], _residual(Q, phi, sigma, sqfree)
+
+
+def nu(u: float, v: float, Q: int = 2000) -> float:
+    y, w, rest = atoms(u, v, Q)
+    half = np.isclose(y, u, rtol=1e-12) | np.isclose(y, v, rtol=1e-12)
+    return float(np.sum(np.where(half, 0.5, 1.0) * w)) + (v - u) * rest
+
+
+def predicted(K: int, H: int, delta: int, edges: np.ndarray, Q: int = 2000) -> np.ndarray:
+    k0, J = weights(K, H, delta)
+    ks = k0 + 4 * np.arange(J)
+    dims = np.array([dimension(int(k)) for k in ks], dtype=float)
+    r = conductor(K) / np.array([conductor(int(k)) for k in ks])
+    edges = np.asarray(edges, dtype=float)
+    y, w, rest = atoms(edges[0] * r.min(), edges[-1] * r.max(), Q)
+    cw = np.concatenate([[0.0], np.cumsum(w)])
+    out = np.zeros(len(edges) - 1)
+    for dk, rk in zip(dims, r, strict=True):
+        x = edges * rk
+        F = cw[np.searchsorted(y, x)] + x * rest
+        out += dk * np.diff(F) / (np.diff(edges) * math.sqrt(rk))
+    return out / dims.sum()
