@@ -106,7 +106,8 @@ Sato-Tate law, and the Chebyshev functions of Sym^m L(s, Δ) sit near −2√x
 exactly when the root number forces a central zero (m = 3 and 5). Level 1
 eigenforms murmurate: averaged over weights 3700 to 4300 straight from the
 Eichler-Selberg trace formula, ε·λ_f(p) traces out the atomic measure that Bober,
-Booker, Lee and Lowry-Duda proved is the limit. Dedekind zeta
+Booker, Lee and Lowry-Duda proved is the limit, and with Petersson's harmonic
+weights the same average collapses to one atom at c² for each squarefree c. Dedekind zeta
 functions of quadratic fields get real class numbers from cycles of reduced
 indefinite forms, exact values of ζ_K(−1) two ways, and zero spacings that follow
 two independent GUE spectra instead of one. Blocks of Platt's zeros near the
@@ -3478,6 +3479,83 @@ murmuration(4000, 300, 1, e)   # 1.5480, k ≡ 2 mod 4, same sign after ε
 predicted(4000, 300, 0, e)     # 1.5545
 nu(0.8, 1.2) / 0.4             # 1.5447, the limit
 nu(0.5, 1.5), nu_fourier(0.5, 1.5, 6000)   # 0.692114, 0.692091
+```
+
+### Harmonic weights and the Petersson formula
+
+The same murmuration with each eigenform weighted by ω_f = Γ(k − 1)/((4π)^(k−1)‖f‖²)
+looks different. Petersson's formula gives the weighted sum over a whole weight,
+
+Σ_f ω_f λ_f(m) λ_f(n) = δ_(m,n) + 2π i^(−k) Σ_(c ≥ 1) S(m, n; c)/c · J_(k−1)(4π√(mn)/c),
+
+and with m = 1 and the root number ε_f = i^k the sign cancels: Σ_f ω_f ε_f λ_f(p) is
+2π Σ_c S(1, p; c)/c · J_(k−1)(4π√p/c), with no eigenform and no class number in sight.
+Only a handful of c matter. J_ν(x) is exponentially small for x < ν, and the Debye
+bound J_ν(ν sech α) ≤ e^(ν(tanh α − α)) says exactly which c can be dropped; for
+y = p/N ≤ 40 and weights 3900 to 4100 that leaves c ≤ 6. The whole window of orders comes out of one Miller
+backward recurrence per prime, started above max(x, ν) + 12·x^(1/3) + 40, rescaled
+when it passes 10²⁵⁰ and normalized by J₀ + 2ΣJ₂ₙ = 1, so there is no scipy. It
+matches mpmath to 1e−15. As checks on the whole pipeline, the n = 1 sum for weight 12
+is ω_Δ = 2.84028737516750, which is Γ(11)/((4π)¹¹‖Δ‖²) from the Petersson norm of Δ to
+1e−13, and for weights 24, 30, 36 and 46 the sums at the first 30 primes match the
+eigenforms of `hecke.py` weighted by 2π²/((k − 1)L(1, sym² f)) to 1e−12.
+
+The limit is easy to see from the formula. Averaged over primes, the Kloosterman sum
+S(1, p; c) becomes μ(c)²/φ(c), and as a function of x the Bessel function J_ℓ(x) has
+total mass 1 centered at x = ℓ (its Laplace transform gives ∫ J_ℓ = 1 and Abel mean ℓ).
+So each pair (c, k) leaves an atom at p = (c(k − 1)/4π)² of mass c(k − 1)μ(c)²/(4πφ(c)),
+and in y = p/N the limit is
+
+ν_h = Σ_(c squarefree) (c/φ(c)) · δ at y = c².
+
+Below y = 1 there is nothing: for p < N the average is exponentially small (exactly 0
+after the Debye cut on [0.3, 0.7] at K = 4000, and 1.5e−10 on [0.6, 0.7] at K = 1000).
+The atoms sit at 1, 4, 9, 25, 36, ... with masses 1, 2, 3/2, 5/4, 3, and there is no
+atom at 16 because 4 is not squarefree. Compared with the natural weights, this is the
+a = 1 part of Bober, Booker, Lee and Lowry-Duda's measure, whose atoms sit at (q/a)².
+The other atoms come from the normalization: 1/ω_f is proportional to L(1, sym² f) =
+ζ(2) Σ λ_f(n²)/n, and the n-th term, run through Petersson again, moves an atom from q²
+to (q/n)². The atom at y = 1 has mass 1 here and 6/π² there.
+
+The mean density of ν_h is 1/(2√y), because Σ_(c ≤ X) μ(c)² c/φ(c) ~ X (the Euler
+factor (1 + p^(−s)·p/(p − 1))(1 − p^(−s)) is 1 at s = 1); the ratio is 1.0033 at
+X = 1000 and 1.0008 at X = 10⁴. In Kuan and Lesesvre's normalization (p/K² ∈ [A, B],
+Gaussian weight e^(−(k−K)²/M²), arXiv:2507.11418v1) that mean is the constant
+1/(√A + √B) of their Theorem 1. On a fixed interval the data follows the atoms instead.
+With K = 4000 and M = 100, K times the ratio of their Theorem 1:
+
+| [A, B] | y = p/N | data | atoms ν_h | 1/(√A + √B) |
+|---|---|---|---|---|
+| [0.002, 0.005] | [0.32, 0.79] | 0.00000 | 0.00000 | 8.663 |
+| [0.003, 0.009] | [0.47, 1.42] | 13.187 | 13.260 | 6.683 |
+| [0.005, 0.01] | [0.79, 1.58] | 15.823 | 15.912 | 5.858 |
+| [0.01, 0.03] | [1.58, 4.74] | 7.938 | 7.956 | 3.660 |
+| [0.02, 0.2] | [3.16, 31.6] | 2.069 | 2.100 | 1.699 |
+| [0.05, 0.25] | [7.90, 39.5] | 2.269 | 2.282 | 1.382 |
+
+At finite K each weight puts its atom at its own (c(k − 1)/4π)², so the window smears
+every atom over (1 ± H/K)²·c². That finite-window prediction has no free parameter.
+Against it, with bins of 0.1 on [0.2, 2] and weights 3700 to 4300, the largest error is
+0.050 for k ≡ 0 mod 4, 0.029 for k ≡ 2 mod 4 and 0.029 for all even k together, on a
+curve that peaks at 3.35. The cumulative data for weights 3900 to 4100 is 3.006 at
+y = 5, 4.507 at 11, 5.672 at 30 and 8.691 at 40, against the staircase 3, 4.5, 5.75 and
+8.75.
+
+![Murmurations with harmonic weights](docs/harmonic.png)
+
+Left: harmonic weights against the atoms, with the natural-weight curve from the
+previous section for contrast. Right: the cumulative measure from y = 0 for two
+windows, the staircase ν_h and its mean √y.
+
+```python
+import numpy as np
+from zeta_explorer.harmonic import gaussian, murmuration, nu, predicted, sharp
+
+w = sharp(4000, 300)                       # even weights 3700 to 4300
+murmuration(4000, w, np.array([0.8, 1.2]))  # 2.4942, from Petersson in 0.04 s
+predicted(4000, w, np.array([0.8, 1.2]))    # 2.5000
+murmuration(4000, w, [0.3, 0.7])            # 0.0
+nu(0.5, 1.5), nu(0, 40)                     # 1.0, 8.75
 ```
 
 ### Dedekind zeta of quadratic fields
