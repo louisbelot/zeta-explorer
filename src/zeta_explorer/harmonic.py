@@ -106,3 +106,17 @@ def predicted(K: int, window: Window, edges: np.ndarray) -> np.ndarray:
     mass = w[None, :] * c[:, None] * ls[None, :] / (4 * math.pi * phi[c][:, None])
     h, _ = np.histogram(y.ravel(), edges, weights=np.broadcast_to(mass, y.shape).ravel())
     return math.sqrt(N) * h / (w.sum() * N * np.diff(edges))
+
+
+def atoms(v: float) -> tuple[np.ndarray, np.ndarray]:
+    phi, _, sqfree = arith(math.isqrt(int(v)) + 1)
+    c = np.flatnonzero(sqfree[1:]) + 1
+    c = c[c * c <= v]
+    return (c * c).astype(float), c / phi[c]
+
+
+def nu(u: float, v: float) -> float:
+    y, w = atoms(v)
+    inside = (y >= u) & (y <= v)
+    half = np.isclose(y, u) | np.isclose(y, v)
+    return float(np.sum(np.where(half, 0.5, 1.0) * w * inside))
