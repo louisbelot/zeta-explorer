@@ -2774,3 +2774,55 @@ means anything.
 
 Next: the harmonic-weight version from the Petersson formula, where averaging J_(k−1)
 over k ≡ r mod 4 collapses through the Bessel generating function, and the twist family.
+
+## 2026-12-03: Murmurations with harmonic weights
+
+Level 1 murmurations again, now with each eigenform weighted by its Petersson weight
+ω_f, in `harmonic.py`.
+
+What it computes: for a window of even weights (sharp, one class mod 4, or Kuan and
+Lesesvre's Gaussian e^(−(k−K)²/M²)), the log p weighted average of Σ_f ω_f ε_f λ_f(p)
+over p/N in each bin, times √N, straight from Petersson's formula. ε_f = i^k cancels the
+i^(−k) in the formula, so the data is 2π Σ_c S(1, p; c)/c times a sum of J_(k−1)(4π√p/c)
+over the window.
+
+Design notes:
+
+- No scipy. One Miller backward recurrence per (p, c) gives every order in the window,
+  seeded above max(x, ν) + 12x^(1/3) + 40 and normalized by J₀ + 2ΣJ₂ₙ = 1. Values are
+  sorted by x and run in chunks of 4096 so each chunk starts near its own top. For
+  x ≪ ν the descent grows past 10²⁵⁰, so the recurrence rescales on the fly; a test
+  with orders up to 3001 at x = 50 covers that path.
+- The c sum stops by the Debye bound J_ν(ν sech α) ≤ e^(ν(tanh α − α)) times the total
+  window weight, at 1e−18. For y ≤ 40 that is c ≤ 6 or 7. A test shows a tighter cut
+  changes nothing.
+- The limit is atomic. S(1, p; c) averages to μ(c)²/φ(c) over primes and J_ℓ(x) has mass
+  1 at x = ℓ, so every (c, k) puts mass c(k − 1)μ(c)²/(4πφ(c)) at p = (c(k − 1)/4π)².
+  In y = p/N that is ν_h = Σ_(c squarefree) (c/φ(c)) δ at c²: nothing below 1, no atom
+  at 16. The finite-window prediction is the same atoms placed weight by weight, with no
+  free parameter.
+- Kuan and Lesesvre (arXiv:2507.11418v1, Theorem 1) give 1/(√A + √B) for every E =
+  [A, B] in p/K². That number is the mean of ν_h, since Σ_(c ≤ X) μ(c)²c/φ(c) ~ X. With
+  their Gaussian at K = 4000, M = 100, the data gives 0 on [0.002, 0.005] (the constant
+  is 8.66), 15.82 on [0.005, 0.01] (5.86) and 2.27 on [0.05, 0.25] (1.38). The atoms
+  predict 0, 15.91 and 2.28.
+- The natural-weight atoms at (q/a)² come back from the harmonic formula through
+  1/ω_f ∝ L(1, sym² f) = ζ(2)Σλ_f(n²)/n: the average of S(n², p; c) is
+  μ(c)c_c(n²)/φ(c), and summing (c, n) = (qd, ad) over d gives the old masses to 1e−6
+  (6/π² at y = 1 is Σ μ(d)/d²).
+- `murmur._arith` became `murmur.arith` since both modules use it.
+
+Checks (24 tests, 5 s):
+
+- Bessel window sums against mpmath to 1e−15 at x from 5 to 1000.
+- ω_Δ = 2.84028737516750 from ‖Δ‖² to 1e−13; weights 24, 30, 36, 46 against eigenforms
+  weighted by 2π²/((k − 1)L(1, sym² f)) to 1e−12 at the first 30 primes.
+- Data against the finite-window prediction, bins of 0.1 on [0.2, 2]: largest error
+  0.050, 0.029, 0.029 at weights 3700 to 4300 (k ≡ 0, k ≡ 2, both), 0.096 at 900 to
+  1100. Gaussian window within 1% on two intervals.
+- Cumulative data at weights 1950 to 2050 within 0.2 of the staircase 1, 3, 4.5, 5.75,
+  8.75 up to y = 40, and below 1e−5 at y = 0.9.
+
+Next: the level aspect. At weight 2 Petersson only converges conditionally, so Zubrilina's
+case needs traces of T_p W_N; at weight k ≥ 4 the Atkin-Lehner twisted Petersson formula
+converges absolutely and its limit should be the smooth 2π Σ μ(c)²/(cφ(c)) J_(k−1)(4π√y/c).
