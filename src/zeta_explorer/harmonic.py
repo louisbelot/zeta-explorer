@@ -4,6 +4,8 @@ import math
 
 import numpy as np
 
+from zeta_explorer.hecke import kloosterman
+
 Window = tuple[np.ndarray, np.ndarray]
 
 
@@ -57,3 +59,21 @@ def bessel_sums(x: np.ndarray, window: Window, chunk: int = 4096) -> np.ndarray:
         norm += cur
         out[part] = win / norm
     return out
+
+
+def petersson_sums(n: np.ndarray, window: Window, tol: float = 1e-18) -> np.ndarray:
+    n = np.asarray(n, dtype=np.int64)
+    ls, w = window
+    signs = np.where(((ls + 1) // 2) % 2 == 0, 1.0, -1.0)
+    out = np.where(n == 1, np.sum(w * signs), 0.0)
+    x0 = 4 * math.pi * np.sqrt(n.astype(float))
+    v0 = float(ls.min())
+    c = 1
+    while True:
+        x = x0 / c
+        keep = (x >= v0) | (debye(v0, x) * w.sum() > tol)
+        if not keep.any():
+            return out
+        S = np.array([kloosterman(1, a, c) for a in range(c)])
+        out[keep] += 2 * math.pi * S[n[keep] % c] / c * bessel_sums(x[keep], window)
+        c += 1
