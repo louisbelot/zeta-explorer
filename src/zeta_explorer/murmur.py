@@ -72,7 +72,7 @@ def murmuration(K: int, H: int, delta: int, edges: np.ndarray) -> np.ndarray:
     return (-1) ** delta * math.sqrt(N) * num / den
 
 
-def _arith(Q: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def arith(Q: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     phi = np.arange(Q + 1, dtype=float)
     sigma = np.ones(Q + 1)
     sqfree = np.ones(Q + 1, dtype=bool)
@@ -89,7 +89,7 @@ def _residual(Q: int, phi: np.ndarray, sigma: np.ndarray, sqfree: np.ndarray) ->
 
 
 def atoms(u: float, v: float, Q: int = 2000) -> tuple[np.ndarray, np.ndarray, float]:
-    phi, sigma, sqfree = _arith(Q)
+    phi, sigma, sqfree = arith(Q)
     lo_s, hi_s = math.sqrt(u), math.sqrt(v)
     ys, ws = [], []
     for q in np.flatnonzero(sqfree[1:]) + 1:
