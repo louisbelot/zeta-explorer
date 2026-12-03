@@ -1,11 +1,15 @@
+import math
+
 import mpmath
 import numpy as np
 import pytest
 
 from zeta_explorer.harmonic import (
+    atoms,
     bessel_sums,
     gaussian,
     murmuration,
+    nu,
     petersson_sums,
     predicted,
     sharp,
@@ -81,6 +85,14 @@ def test_data_against_finite_window(K, H, delta, tol):
     assert p.max() > 2.2 and np.abs(m - p).max() < tol
 
 
+def test_cumulative_data_is_the_staircase():
+    K, e = 2000, np.linspace(0, 40, 801)
+    cm = np.cumsum(murmuration(K, sharp(K, 50), e) * np.diff(e))
+    for y in (0.9, 1.2, 3.5, 4.5, 8.0, 10.0, 15.0, 30.0, 40.0):
+        assert cm[round(y / 0.05) - 1] == pytest.approx(nu(0, y), abs=0.2)
+    assert cm[round(0.9 / 0.05) - 1] < 1e-5
+
+
 def test_gaussian_window():
     K, M = 1000, 40
     N = conductor(K)
@@ -88,3 +100,16 @@ def test_gaussian_window():
         e = np.array([A, B]) * K * K / N
         assert murmuration(K, gaussian(K, M), e)[0] == pytest.approx(
             predicted(K, gaussian(K, M), e)[0], rel=0.01)
+
+
+def test_atoms():
+    y, w = atoms(40)
+    assert list(y) == [1, 4, 9, 25, 36]
+    np.testing.assert_allclose(w, [1, 2, 1.5, 1.25, 3])
+    assert nu(0.5, 1.5) == 1 and nu(10, 24) == 0 and nu(1, 4) == 1.5
+
+
+def test_mean_density_is_one_over_two_root_y():
+    for X in (1000, 10000):
+        assert nu(0, X * X + 0.5) / X == pytest.approx(1, abs=4e-3)
+    assert math.isclose(nu(0, 40), 8.75)
