@@ -4,11 +4,13 @@ import mpmath
 import numpy as np
 import pytest
 
+from zeta_explorer import murmur
 from zeta_explorer.harmonic import (
     atoms,
     bessel_sums,
     gaussian,
     murmuration,
+    natural_atom,
     nu,
     petersson_sums,
     predicted,
@@ -113,3 +115,10 @@ def test_mean_density_is_one_over_two_root_y():
     for X in (1000, 10000):
         assert nu(0, X * X + 0.5) / X == pytest.approx(1, abs=4e-3)
     assert math.isclose(nu(0, 40), 8.75)
+
+
+def test_natural_atoms_from_the_symmetric_square():
+    y, w, _ = murmur.atoms(0.2, 4.5, 50)
+    for q, a in [(1, 1), (2, 1), (1, 2), (3, 2), (2, 3), (6, 5)]:
+        i = np.argmin(np.abs(y - (q / a) ** 2))
+        assert natural_atom(q, a, 20000) == pytest.approx(w[i], abs=1e-6)

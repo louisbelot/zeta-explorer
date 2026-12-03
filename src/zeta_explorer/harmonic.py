@@ -4,7 +4,8 @@ import math
 
 import numpy as np
 
-from zeta_explorer.explicit import primes
+from zeta_explorer.characters import totient
+from zeta_explorer.explicit import mobius, primes
 from zeta_explorer.hecke import kloosterman
 from zeta_explorer.murmur import arith, conductor
 
@@ -120,3 +121,13 @@ def nu(u: float, v: float) -> float:
     inside = (y >= u) & (y <= v)
     half = np.isclose(y, u) | np.isclose(y, v)
     return float(np.sum(np.where(half, 0.5, 1.0) * w * inside))
+
+
+def natural_atom(q: int, a: int, D: int = 4000) -> float:
+    total = 0.0
+    for d in range(1, D + 1):
+        c, n = q * d, a * d
+        if mobius(c):
+            g = math.gcd(c, n)
+            total += c * mobius(g) / (totient(c // g) * n**3)
+    return total
