@@ -3515,7 +3515,12 @@ atom at 16 because 4 is not squarefree. Compared with the natural weights, this 
 a = 1 part of Bober, Booker, Lee and Lowry-Duda's measure, whose atoms sit at (q/a)².
 The other atoms come from the normalization: 1/ω_f is proportional to L(1, sym² f) =
 ζ(2) Σ λ_f(n²)/n, and the n-th term, run through Petersson again, moves an atom from q²
-to (q/n)². The atom at y = 1 has mass 1 here and 6/π² there.
+to (q/n)². This can be done exactly. Averaged over p, S(n², p; c) is
+μ(c)c_c(n²)/φ(c) with c_c the Ramanujan sum, so the pair (c, n) = (qd, ad) leaves mass
+c·μ(c)·c_c(n²)/(φ(c)n³) at y = (q/a)², and for squarefree c that is c·μ(g)/(φ(c/g)n³)
+with g = gcd(c, n). Summed over d, `natural_atom` reproduces the masses of the previous
+section to 1e−6 (d ≤ 20,000): Σ μ(d)/d² = 6/π² at y = 1, 0.1282346 at 9/4, 0.0218854
+at 36/25. The atom at y = 1 has mass 1 with harmonic weights and 6/π² with natural ones.
 
 The mean density of ν_h is 1/(2√y), because Σ_(c ≤ X) μ(c)² c/φ(c) ~ X (the Euler
 factor (1 + p^(−s)·p/(p − 1))(1 − p^(−s)) is 1 at s = 1); the ratio is 1.0033 at
