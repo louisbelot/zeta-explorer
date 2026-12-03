@@ -4,7 +4,9 @@ import math
 
 import numpy as np
 
+from zeta_explorer.explicit import primes
 from zeta_explorer.hecke import kloosterman
+from zeta_explorer.murmur import arith, conductor
 
 Window = tuple[np.ndarray, np.ndarray]
 
@@ -77,3 +79,30 @@ def petersson_sums(n: np.ndarray, window: Window, tol: float = 1e-18) -> np.ndar
         S = np.array([kloosterman(1, a, c) for a in range(c)])
         out[keep] += 2 * math.pi * S[n[keep] % c] / c * bessel_sums(x[keep], window)
         c += 1
+
+
+def murmuration(K: int, window: Window, edges: np.ndarray) -> np.ndarray:
+    N = conductor(K)
+    edges = np.asarray(edges, dtype=float)
+    ps = primes(int(edges[-1] * N))
+    keep = (ps >= edges[0] * N) & (ps < edges[-1] * N)
+    ps = ps[keep]
+    S = petersson_sums(ps, window)
+    b = np.digitize(ps / N, edges) - 1
+    lp = np.log(ps)
+    num = np.bincount(b, lp * S, len(edges) - 1)
+    den = np.bincount(b, lp, len(edges) - 1) * window[1].sum()
+    return math.sqrt(N) * num / den
+
+
+def predicted(K: int, window: Window, edges: np.ndarray) -> np.ndarray:
+    ls, w = window[0].astype(float), window[1]
+    N = conductor(K)
+    edges = np.asarray(edges, dtype=float)
+    C = math.ceil(4 * math.pi * math.sqrt(edges[-1] * N) / ls.min())
+    phi, _, sqfree = arith(C)
+    c = np.flatnonzero(sqfree[1:]) + 1
+    y = (c[:, None] * ls[None, :] / (4 * math.pi)) ** 2 / N
+    mass = w[None, :] * c[:, None] * ls[None, :] / (4 * math.pi * phi[c][:, None])
+    h, _ = np.histogram(y.ravel(), edges, weights=np.broadcast_to(mass, y.shape).ravel())
+    return math.sqrt(N) * h / (w.sum() * N * np.diff(edges))

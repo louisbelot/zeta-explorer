@@ -5,10 +5,13 @@ import pytest
 from zeta_explorer.harmonic import (
     bessel_sums,
     gaussian,
+    murmuration,
     petersson_sums,
+    predicted,
     sharp,
 )
 from zeta_explorer.hecke import eigenforms
+from zeta_explorer.murmur import conductor
 from zeta_explorer.symfamily import harmonic_weight
 from zeta_explorer.sympower import petersson as delta_norm
 
@@ -58,3 +61,30 @@ def test_truncation_in_c_is_invisible():
     win = sharp(1000, 100)
     np.testing.assert_allclose(petersson_sums(ps, win, tol=1e-40),
                                petersson_sums(ps, win), rtol=0, atol=1e-15)
+
+
+def test_silent_below_the_first_atom():
+    m = murmuration(1000, sharp(1000, 100), [0.2, 0.6, 0.7])
+    assert abs(m[0]) < 1e-15 and abs(m[1]) < 1e-9
+
+
+@pytest.mark.parametrize(("K", "H", "delta", "tol"), [
+    (1000, 100, None, 0.11),
+    (4000, 300, 0, 0.06),
+    (4000, 300, 1, 0.04),
+    (4000, 300, None, 0.04),
+])
+def test_data_against_finite_window(K, H, delta, tol):
+    e = np.arange(0.2, 2.0001, 0.1)
+    m = murmuration(K, sharp(K, H, delta), e)
+    p = predicted(K, sharp(K, H, delta), e)
+    assert p.max() > 2.2 and np.abs(m - p).max() < tol
+
+
+def test_gaussian_window():
+    K, M = 1000, 40
+    N = conductor(K)
+    for A, B in ((0.005, 0.01), (0.01, 0.03)):
+        e = np.array([A, B]) * K * K / N
+        assert murmuration(K, gaussian(K, M), e)[0] == pytest.approx(
+            predicted(K, gaussian(K, M), e)[0], rel=0.01)
