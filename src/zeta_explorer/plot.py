@@ -2750,3 +2750,45 @@ def plot_murmur(
         _style(ax)
     fig.tight_layout()
     return fig
+
+
+def plot_harmonic(
+    edges: ArrayLike, harmonic: ArrayLike, finite: ArrayLike, natural: ArrayLike,
+    cumulative: dict[str, tuple[ArrayLike, ArrayLike]], limit: tuple[ArrayLike, ArrayLike],
+    K: int, H: int,
+) -> Figure:
+    import matplotlib.pyplot as plt
+
+    fig, (left, right) = plt.subplots(1, 2, figsize=(12, 4.8), facecolor=SURFACE,
+                                      gridspec_kw={"width_ratios": [1.35, 1]})
+    edges = np.asarray(edges, dtype=float)
+    mid = (edges[1:] + edges[:-1]) / 2
+    left.axhline(0, color=INK_SECONDARY, linewidth=0.6)
+    left.plot(mid, natural, color=INK_SECONDARY, linewidth=1.0, linestyle="--",
+              label="natural weights (Eichler-Selberg)")
+    left.stairs(np.asarray(finite, dtype=float), edges, color=ACCENT, linewidth=1.5,
+                label="atoms (c ℓ / 4π)², ℓ = k − 1 over the window")
+    left.plot(mid, harmonic, "o", color=SERIES, markersize=3.2,
+              label="harmonic weights (Petersson)")
+    left.set_xlim(edges[0], edges[-1])
+    left.set_xlabel("y = p / N", color=INK)
+    left.set_ylabel("√N · average of ε_f λ_f(p)", color=INK)
+    left.set_title(f"Even weights {K - H} to {K + H}", color=INK, fontsize=11, loc="left")
+    left.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="upper right")
+
+    y, c = limit
+    right.step(y, c, where="post", color=ACCENT, linewidth=1.6,
+               label="ν_h([0, y]) = Σ c/φ(c) over squarefree c ≤ √y")
+    for (label, (x, v)), color in zip(cumulative.items(), ORDINAL[1:], strict=False):
+        right.plot(x, v, color=color, linewidth=1.2, label=label)
+    right.plot(y, np.sqrt(y), color=INK_SECONDARY, linewidth=0.9, linestyle=":", label="√y")
+    right.set_xlim(y[0], y[-1])
+    right.set_xlabel("y", color=INK)
+    right.set_ylabel("cumulative", color=INK)
+    right.set_title("One atom per squarefree c, none at 16", color=INK, fontsize=11, loc="left")
+    right.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="upper left")
+    for ax in (left, right):
+        ax.set_facecolor(SURFACE)
+        _style(ax)
+    fig.tight_layout()
+    return fig
