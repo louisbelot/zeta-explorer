@@ -166,7 +166,7 @@ def hurwitz(N: int) -> Fraction:
     return h
 
 
-def _chebyshev(k: int, t: int, n: int) -> int:
+def gegenbauer(k: int, t: int, n: int) -> int:
     prev, cur = 0, 1
     for _ in range(k - 2):
         prev, cur = cur, t * cur - n * prev
@@ -175,7 +175,7 @@ def _chebyshev(k: int, t: int, n: int) -> int:
 
 def trace(k: int, n: int) -> int:
     t_max = math.isqrt(4 * n)
-    s = sum(_chebyshev(k, t, n) * hurwitz(4 * n - t * t) for t in range(-t_max, t_max + 1))
+    s = sum(gegenbauer(k, t, n) * hurwitz(4 * n - t * t) for t in range(-t_max, t_max + 1))
     tail = sum(min(d, n // d) ** (k - 1) for d in range(1, n + 1) if n % d == 0)
     total = -s / 2 - Fraction(tail, 2)
     if total.denominator != 1:
