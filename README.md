@@ -3436,9 +3436,8 @@ the sum of λ_f(p) over a whole weight at once,
 Σ_f λ_f(p) = −Σ_(t² < 4p) H(4p − t²) sin((k − 1)φ_t)/√(4p − t²) − p^(−(k−1)/2),
 cos φ_t = t/(2√p),
 
-with Hurwitz class numbers H(n) tabulated by counting reduced forms (a, b, c) of
-discriminant −n, one strided slice per (a, b), with weight ½ on a(x² + y²) and ⅓ on
-a(x² + xy + y²). The sum over weights k = k₀, k₀ + 4, ... in one class collapses
+with Hurwitz class numbers H(n) from `hurwitz.table` (theta series and the
+Kronecker-Hurwitz relation, described under the level aspect below). The sum over weights k = k₀, k₀ + 4, ... in one class collapses
 too: Σ_j sin((k₀ − 1 + 4j)φ) = sin((k₀ − 1 + 2(J − 1))φ)·sin(2Jφ)/sin(2φ), a
 Dirichlet kernel, so the whole window costs one pass over the (p, t) pairs. One
 class of weights from 3700 to 4300 over the 18,187 primes up to 2N (21 million
@@ -3637,25 +3636,103 @@ weight 8. At weight 4 the same bound asks for c in the tens of thousands, so wei
 is left out of the harmonic runs.
 
 Results with bins of 0.05 on [0, 2.5] (natural weights: 246 squarefree levels in
-[1000, 1400], class numbers tabulated to 2·10⁷; harmonic weights: the 135 primes in
-[1000, 2000]). "Fit" is the least-squares multiple of the density that best matches the
-data.
+[1000, 1400] and 245 in [2000, 2400], and the primes in [1000, 1400] and [2000, 2600];
+harmonic weights: the 135 primes in [1000, 2000]). "Fit" is the least-squares multiple
+of the density that best matches the data.
 
 | weights | levels | max error | rms error | fit |
 |---|---|---|---|---|
 | natural, k = 2 | squarefree | 0.195 | 0.052 | 0.994 |
-| natural, k = 2 | primes only | 1.031 | 0.364 | 0.819 |
+| natural, k = 2 | squarefree in [2000, 2400] | 0.079 | 0.027 | 0.998 |
+| natural, k = 2 | primes, against M₂ | 1.031 | 0.364 | 0.819 |
+| natural, k = 2 | primes, against M₂ᵖ | 0.420 | 0.128 | 0.974 |
+| natural, k = 2 | primes in [2000, 2600], against M₂ᵖ | 0.165 | 0.056 | 0.986 |
+| natural, k = 4 | primes in [2000, 2600], against M₄ᵖ | 0.069 | 0.030 | 1.004 |
+| natural, k = 6 | primes in [2000, 2600], against M₆ᵖ | 0.044 | 0.015 | 0.998 |
 | natural, k = 6 | squarefree | 0.028 | 0.011 | 1.001 |
 | harmonic, k = 6 | primes | 0.061 | 0.017 | 1.002 |
 | harmonic, k = 8 | primes | 0.022 | 0.005 | 1.000 |
 | harmonic, k = 10 | primes | 0.004 | 0.001 | 1.000 |
 
-The second row is not noise. α, β and γ come from averaging class numbers over squarefree
-N, and at a small prime q a squarefree level is divisible by q a fixed fraction of the
-time while a prime level never is. Restricted to the 54 primes in [1000, 1400] the data
-keeps the shape of M₂ but sits 18% low in the least-squares sense, so prime levels need
-their own Euler products. The harmonic density has no such issue because it was derived
-for primes in the first place.
+The rows against M₂ at prime levels are not noise. α, β and γ come from averaging class
+numbers over squarefree N, and at a small prime q a squarefree level is divisible by q a
+fixed fraction of the time while a prime level never is. Restricted to primes the data
+keeps the shape of M₂ but sits 18% low, so prime levels need their own Euler products.
+The harmonic density has no such issue because it was derived for primes in the first
+place.
+
+#### The density over prime levels
+
+Every term of Popa's formula is a class number H(D) with D = N(4p − r²N), and H(D) is
+√D/π times a product of local factors. If −D = d₀f² with d₀ fundamental, χ = (d₀/·) and
+q^e the power of q in f, then H(D) = h_w(d₀)·Σ_(g | f) g·Π_(ℓ | g)(1 − χ(ℓ)/ℓ), and the
+local factor is
+
+λ_q(D) = (1 + (q − χ(q))(q^e − 1)/(q − 1)) / (q^e (1 − χ(q)/q)),
+
+which depends only on the class of D in Q_q. For N and p prime, D = N²(4u − r²) with
+u = p/N, and by Dirichlet u is uniformly distributed on the units of Z_q for every q.
+So the average of λ_q is a finite computation:
+
+- q | r: 4u − r² is a unit and −(4u − r²) is a square half the time, so the average is
+  (1/(1 − 1/q) + 1/(1 + 1/q))/2 = q²/(q² − 1);
+- q ∤ r: 4u − r² = r²(u' − 1) with u' uniform, u' − 1 has valuation j ≥ 1 with
+  probability q^(−j), and at valuation 0 it misses exactly one class, −1 mod q, which is
+  a class where −(u' − 1) is a square. Summing the geometric series gives
+  q²/(q² − 1)·(1 − 1/(q(q − 1))).
+
+q = 2 needs the classes mod 8 and comes out the same way (2/3 for odd r, 4/3 for even
+r). The product over q is ζ(2) times Artin's constant A = Π(1 − 1/(q(q − 1))) times the
+correction at primes dividing r. With dim S_k^new(N) ~ (k − 1)N/12, the prime-level
+density has the same form as M_k with
+
+α = 2πA = 2.349634, β = 2π, γ = 12, ν(r) = Π_(q | r) q(q − 1)/(q² − q − 1).
+
+Artin's constant shows up because 4p − r²N can never be ≡ −r²N mod q: that one missing
+residue is where the quadratic character would have been +1, so L(1, χ) is pulled down a
+little at every prime that does not divide r. Running the same bookkeeping over
+squarefree N (q | N with probability 1/(q + 1), dimension φ(N)/N instead of 1) gives
+back Zubrilina's α, β and ν(r) exactly, which is a good sign the method is right. The
+tests check the local averages against brute force over the units mod q^a (q = 2 to 7)
+and the global averages of πH(D)/√D over 12,000 to 27,000 prime pairs against
+ζ(2)·A·ν(r) (within 0.4% for r = 0 to 3).
+
+![Prime levels against both densities](docs/prime_level.png)
+
+The dashed curve is Zubrilina's M_k, the solid one the prime-level density. The fit
+goes from 0.83 to 0.986 at weight 2 and from 0.78 to 1.004 at weight 4.
+
+#### Class numbers in O(M log M)
+
+Levels near 2500 need H(D) for D up to 10N² ≈ 6·10⁷. Counting reduced forms costs
+M^(3/2) (one strided slice per (a, b), which is ~πM^(3/2)/18 additions in total), and
+`hurwitz.table` replaces it with theta series. With θ = Σ q^(n²) and ∇ = Σ q^(n(n+1)/2),
+Gauss's three squares theorem in generating function form gives
+
+- Σ H(8k + 3)q^k = ∇³/3 (all three squares odd),
+- Σ H(16k + 4)q^k = ∇(q²)θ²/2 and Σ H(16k + 8)q^k = ∇(q²)²θ (one or two odd squares),
+
+each one FFT product. Every D ≡ 0 mod 4 reduces to these by D = 4^e D₀ and the local
+factor above: H(4^e D₀) = H(D₀)(1 + (2 − χ(2))(2^e − 1)). That leaves D ≡ 7 mod 8, which
+no sum of three squares can see (r₃ vanishes there). For those the table solves the
+Kronecker-Hurwitz relation Σ_t H(4n − t²) = 2σ(n) − λ(n), λ(n) = Σ_(d | n) min(d, n/d), at
+even n = 2k. The odd t give H(8(k − T_i) − 1) for triangular T_i, so the unknowns
+U_j = H(8j + 7) satisfy ∇·U = (right side − even t terms)/2, a power series division by
+∇. The even t terms only involve H(4m) with m ≤ 2k, whose 7 mod 8 parts sit at a
+quarter of the index, so the table is filled in stages [J, 4J) and each stage is one
+series division (python-flint, mod 998244353; the true values are far below the
+modulus). Exact against the reduced-form count for every D ≤ 3000, at random D
+near 10⁶ and for every D ≤ 2·10⁵; the Kronecker-Hurwitz relation at odd n, which the
+construction never uses, holds exactly to 16,000.
+
+| M | reduced forms | `hurwitz.table` |
+|---|---|---|
+| 4·10⁶ | 3.1 s | 1.2 s |
+| 1.6·10⁷ | 52.8 s | 5.6 s |
+| 4·10⁷ | 363 s | 19.3 s |
+| 10⁸ | | 46.8 s |
+
+Above 10⁸ the dense int64 table itself (8 bytes per D) is the limit, not the time.
 
 ![Murmurations in the level aspect](docs/level.png)
 
@@ -3664,7 +3741,7 @@ levels only. Right: weight 6 with natural weights (squarefree levels) and harmon
 weights (prime levels), each against its own limit.
 
 ```python
-from zeta_explorer import atkin, zubrilina
+from zeta_explorer import atkin, hurwitz, zubrilina
 from zeta_explorer.newforms import dimension, eigensystems, trace, trace_w
 
 trace(2, 13, 11), trace_w(2, 1, 37), dimension(2, 35)   # 4, 0, 3
@@ -3673,6 +3750,9 @@ atkin.murmuration(8, atkin.prime_levels(1000, 1000), [1.2, 1.3])
                                                         # data -0.1239, limit -0.1232, 0.1 s
 zubrilina.murmuration(2, zubrilina.squarefree_levels(500, 200), [0.85, 0.95])
                                                         # data -1.514, density -1.481
+zubrilina.murmuration(4, atkin.prime_levels(500, 300), [0.45, 0.55], prime=True)
+                                                        # data 0.670, prime density 0.696
+hurwitz.table(10**6)[[23, 999983]]                     # 3, 1171 in 0.25 s
 ```
 
 ### Dedekind zeta of quadratic fields
