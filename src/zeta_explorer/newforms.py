@@ -6,7 +6,7 @@ from fractions import Fraction
 
 import numpy as np
 
-from zeta_explorer.characters import kronecker
+from zeta_explorer.characters import factor, kronecker
 from zeta_explorer.explicit import primes
 from zeta_explorer.hecke import dimension as level_one
 from zeta_explorer.hecke import gegenbauer, hurwitz
@@ -15,11 +15,21 @@ from zeta_explorer.hecke import trace as level_one_trace
 H = functools.cache(hurwitz)
 
 
+def _full_dimension(k: int, M: int) -> Fraction:
+    qs = [q for q, _ in factor(M)]
+    psi = math.prod(q + 1 for q in qs)
+    nu2 = math.prod(1 + kronecker(-4, q) for q in qs)
+    nu3 = math.prod(1 + kronecker(-3, q) for q in qs)
+    d = Fraction((k - 1) * psi, 12) - Fraction(2 ** len(qs), 2) + (k == 2)
+    d += (k // 4 - Fraction(k - 1, 4)) * nu2 + (k // 3 - Fraction(k - 1, 3)) * nu3
+    return d
+
+
 def dimension(k: int, N: int) -> int:
-    d = Fraction((k - 1) * (N + 1), 12) - 1 + (k == 2)
-    d += (k // 4 - Fraction(k - 1, 4)) * (1 + kronecker(-1, N))
-    d += (k // 3 - Fraction(k - 1, 3)) * (1 + kronecker(-3, N))
-    return int(d) - 2 * level_one(k)
+    if any(e > 1 for _, e in factor(N)):
+        raise ValueError("level must be squarefree")
+    total = sum((-2) ** len(factor(N // M)) * _full_dimension(k, M) for M in _divisors(N))
+    return _integral(total, f"dim S_{k}({N})^new")
 
 
 def hurwitz_level(D: int, N: int) -> Fraction:
@@ -55,9 +65,12 @@ def trace_w(k: int, n: int, N: int) -> int:
     if math.gcd(n, N) != 1:
         raise ValueError("n must be prime to the level")
     r_max = math.isqrt(4 * n // N)
-    s = sum(gegenbauer(k, N * r, N * n) * H(4 * N * n - N * N * r * r)
-            for r in range(-r_max, r_max + 1))
-    total = -Fraction(s, 2 * N ** ((k - 2) // 2)) + (k == 2) * sum(_divisors(n))
+    s = Fraction(0)
+    for r in range(-r_max, r_max + 1):
+        D = 4 * N * n - N * N * r * r
+        h = H(D) - (H(D // 4) if N % 2 == 0 else 0)
+        s += gegenbauer(k, N * r, N * n) * h
+    total = -s / (2 * N ** ((k - 2) // 2)) + (k == 2) * sum(_divisors(n))
     return _integral(total, f"trace of T_{n} W_{N} on S_{k}({N})")
 
 
