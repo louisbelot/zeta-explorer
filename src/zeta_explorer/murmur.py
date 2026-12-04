@@ -7,23 +7,10 @@ import numpy as np
 
 from zeta_explorer.explicit import primes
 from zeta_explorer.hecke import dimension
+from zeta_explorer.hurwitz import table
 
 ARTIN = 0.37395581361920228805
 ZETA2 = math.pi**2 / 6
-
-
-def hurwitz_table(N: int) -> np.ndarray:
-    H = np.zeros(N + 1)
-    for a in range(1, math.isqrt(N // 3) + 1):
-        for b in range(1 - a, a + 1):
-            c = a if b >= 0 else a + 1
-            n = 4 * a * c - b * b
-            if n <= N:
-                H[n : N + 1 : 4 * a] += 1
-        if 4 * a * a <= N:
-            H[4 * a * a] -= 0.5
-        H[3 * a * a] -= 2 / 3
-    return H
 
 
 def weights(K: int, H: int, delta: int) -> tuple[int, int]:
@@ -50,7 +37,7 @@ def trace_sums(P: int, k0: int, J: int) -> tuple[np.ndarray, np.ndarray]:
     ratio = np.where(flat, J * np.cos(2 * J * phi) / np.cos(2 * phi),
                      np.sin(2 * J * phi) / np.where(flat, 1, s2))
     kernel = np.sin((k0 - 1 + 2 * (J - 1)) * phi) * ratio
-    H = hurwitz_table(int(D.max()))
+    H = table(int(D.max()))
     S = -np.bincount(owner, H[D] * kernel / np.sqrt(D), len(ps))
     j = np.arange(J)
     S -= (ps[:, None] ** (-(k0 - 1 + 4 * j[None, :]) / 2)).sum(axis=1)

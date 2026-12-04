@@ -4,13 +4,12 @@ import numpy as np
 import pytest
 
 from zeta_explorer.explicit import primes
-from zeta_explorer.hecke import eigenforms, hurwitz, trace
+from zeta_explorer.hecke import eigenforms, trace
 from zeta_explorer.murmur import (
     ARTIN,
     atoms,
     coefficients,
     conductor,
-    hurwitz_table,
     murmuration,
     nu,
     nu_fourier,
@@ -18,11 +17,6 @@ from zeta_explorer.murmur import (
     trace_sums,
     weights,
 )
-
-
-def test_hurwitz_table_matches_form_count():
-    H = hurwitz_table(2500)
-    assert all(H[n] == pytest.approx(float(hurwitz(n)), abs=1e-12) for n in range(1, 2501))
 
 
 def test_window_sum_is_the_exact_trace():

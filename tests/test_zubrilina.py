@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from zeta_explorer.murmur import hurwitz_table
+from zeta_explorer.hurwitz import table
 from zeta_explorer.newforms import trace_w
 from zeta_explorer.zubrilina import (
     chebyshev_u,
@@ -25,7 +25,7 @@ def test_chebyshev_u_matches_the_recurrence():
 def test_vectorized_traces_match_popa(k):
     N = np.array([11, 14, 26, 35, 97, 105, 142, 330])
     p = np.array([13, 41, 59, 211, 7, 31, 101, 7])
-    H = hurwitz_table(int(4 * (N * p).max()))
+    H = table(int(4 * (N * p).max()))
     want = [(-1) ** (k // 2) * trace_w(k, int(q), int(n)) / q ** ((k - 2) / 2)
             for n, q in zip(N, p, strict=True)]
     assert np.allclose(traces(k, N, p, H), want, rtol=1e-12)
