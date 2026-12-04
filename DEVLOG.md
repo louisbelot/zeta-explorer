@@ -2826,3 +2826,69 @@ Checks (24 tests, 5 s):
 Next: the level aspect. At weight 2 Petersson only converges conditionally, so Zubrilina's
 case needs traces of T_p W_N; at weight k ≥ 4 the Atkin-Lehner twisted Petersson formula
 converges absolutely and its limit should be the smooth 2π Σ μ(c)²/(cφ(c)) J_(k−1)(4π√y/c).
+
+## 2026-12-04: Murmurations in the level aspect
+
+Fixed weight, growing level, with both natural weights (Zubrilina's theorem) and harmonic
+weights (the Atkin-Lehner twisted Petersson formula). Three new modules: `newforms.py`,
+`atkin.py` and `zubrilina.py`.
+
+What got built:
+
+- `newforms.trace(k, n, N)`: Tr T_n on the new space of S_k(Γ₀(N)) for prime N, from
+  Eichler-Selberg with H_N(D) = (1 + (−D/N))(H(D) − H(D/N²)) + (N + 1)H(D/N²) and the
+  level 1 trace subtracted twice for old forms.
+- `newforms.trace_w(k, n, N)`: Tr T_n W_N for squarefree N from Popa's Theorem 4
+  (arXiv:1706.02691) with ℓ = N. For (n, N) = 1 the hyperbolic sum is empty and only
+  t ≡ 0 mod N survives; even N picks up a −H(D/4) term. W_N has trace 0 on old forms,
+  so this is the newform trace as it stands.
+- `newforms.dimension(k, N)`: new dimension for squarefree N, Möbius-style with
+  (−2)^ω(N/M) over the full dimensions of the divisors.
+- `newforms.eigensystems`: eigenforms from traces only. G = Tr(T_m T_n) = AAᵀ, and the
+  same matrix with T_q inserted gives A⁻ᵀ diag(a_f(q)) Aᵀ; eigenvectors give A, then
+  every a_f(n) and η_f is a d × d solve. Three primes with coefficients 1, 3, 7 so the
+  eigenvalues separate.
+- `atkin.twisted`: Σ_f ω_f ε_f √p λ_f(p) = 2π√(p/N) Σ_((c,N)=1) S(1, pN̄; c)/c ·
+  J_(k−1)(4π√(p/N)/c), vectorized over (N, p) pairs with one Kloosterman row per c.
+  Limit density 2π√y Σ μ(c)²J_(k−1)(4π√y/c)/(cφ(c)): smooth, no atoms, since the order
+  is fixed.
+- `zubrilina.py`: α, β, γ, ν(r), M_k(y), and vectorized Tr(T_p W_N) over a Hurwitz table.
+
+Design notes:
+
+- The first natural-weight run used prime levels and came out damped by up to 30%. The
+  constants in Zubrilina's theorem average over squarefree N, so the local factors at
+  small primes are different when q never divides N. Switching to squarefree levels
+  needed the trace for composite N, which turned out to be the same formula plus the
+  even-N term. Prime levels stay in the comparison as a finding: fit 0.819.
+- Bessel J at fixed order comes from `harmonic.bessel_sums` with a one-order window.
+  The first draft of `atkin.density` summed c to 4000 for every pair and took 80 s; the
+  tail is O(c^(−ν−2)), so c ≤ 300 agrees to 1.3e−7 at weight 4 and 7e−12 at weight 6.
+- The first cutoff used |S| ≤ 2c and asked for c ≈ 1700 at weight 6; with the Weil bound
+  and d(c) ≤ 4c^(1/3) it is 281. Weight 4 would need tens of thousands, so it is not
+  used for harmonic data.
+- Class numbers come from `murmur.hurwitz_table`, which enumerates all reduced forms:
+  cost ~M^(3/2), 2.7 s at 4·10⁶ and 56 s at 1.6·10⁷. That caps the natural-weight levels
+  near 1400 for y ≤ 2.5. The harmonic side has no class numbers and runs at levels to
+  2000 in 4 to 7 s.
+- `hecke._chebyshev` became `hecke.gegenbauer`, since it is p_(k−2)(t, n) and both
+  modules use it.
+
+Checks (53 tests, ~18 s):
+
+- Level 11 against 11a, level 37 against 37a and 37b, levels 14, 15, 26 against 14a, 15a,
+  26a + 26b: every a_p from point counts on the curves, p < 60 or < 50.
+- Tr T₁ against the closed-form dimension, prime N ≤ 43 and 101, weights 2 to 24.
+- H_N(D) against a brute-force count of projective roots over reduced forms.
+- One-dimensional spaces (4, 5), (6, 5), (4, 7), (8, 3), (12, 3): multiplicative, Hecke
+  relation at p², Ramanujan bound.
+- Twisted Petersson against eigensystems with weights solved from the plain Petersson
+  formula: 1e−10 at weight 6, 1e−14 at weights 8 and 10 (dimension 8 at level 11).
+- Vectorized Tr(T_p W_N) equal to the exact Fraction version at odd and even levels.
+- Production run, bins of 0.05 on [0, 2.5]: natural k = 2 over 246 squarefree levels in
+  [1000, 1400] rms 0.052, max 0.195, fit 0.994; k = 6 rms 0.011; harmonic k = 6, 8, 10
+  over the 135 primes in [1000, 2000] rms 0.017, 0.0054, 0.0010.
+
+Next: the prime-level version of Zubrilina's constants, so the primes-only data has its own
+prediction; then weight 2 with harmonic weights, where Petersson converges only
+conditionally and the c sum needs smoothing.
