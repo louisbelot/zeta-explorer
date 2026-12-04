@@ -2827,3 +2827,29 @@ def plot_level(
         _style(ax)
     fig.tight_layout()
     return fig
+
+
+def plot_prime_levels(
+    edges: ArrayLike, y: ArrayLike, panels: list[tuple[ArrayLike, ArrayLike, ArrayLike]],
+    titles: list[str],
+) -> Figure:
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(1, len(panels), figsize=(6 * len(panels), 4.6), facecolor=SURFACE)
+    edges = np.asarray(edges, dtype=float)
+    mid = (edges[1:] + edges[:-1]) / 2
+    for ax, (data, prime, squarefree), title in zip(axes, panels, titles, strict=True):
+        ax.plot(y, squarefree, color=INK_SECONDARY, linewidth=1.2, linestyle="--",
+                label="Zubrilina's density (squarefree levels)")
+        ax.plot(y, prime, color=ACCENT, linewidth=1.5, label="prime-level density")
+        ax.plot(mid, data, "o", color=SERIES, markersize=3.4, label="prime levels")
+        ax.axhline(0, color=INK_SECONDARY, linewidth=0.6)
+        ax.set_xlim(edges[0], edges[-1])
+        ax.set_xlabel("y = p / N", color=INK)
+        ax.set_title(title, color=INK, fontsize=11, loc="left")
+        ax.set_facecolor(SURFACE)
+        _style(ax)
+    axes[0].set_ylabel("average of ε_f √p λ_f(p)", color=INK)
+    axes[0].legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="lower right")
+    fig.tight_layout()
+    return fig
