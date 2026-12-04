@@ -52,6 +52,7 @@ from zeta_explorer.plot import (
     plot_landscape,
     plot_lattices,
     plot_lehmer,
+    plot_level,
     plot_li,
     plot_log_z,
     plot_low_lying,
@@ -654,3 +655,18 @@ def test_plot_pairs(tmp_path):
     fig.savefig(tmp_path / "pairs.png")
     labels = [t.get_text() for t in fig.axes[1].get_legend().get_texts()]
     assert labels[-1] == f"data, {int(((pairs[:, 0] >= 0.8) & (pairs[:, 0] < 1.2)).sum())} pairs"
+
+
+def test_plot_level(tmp_path):
+    from zeta_explorer import atkin, zubrilina
+
+    edges = np.linspace(0, 2.5, 11)
+    y = np.linspace(0.005, 2.5, 200)
+    mid = (edges[1:] + edges[:-1]) / 2
+    two = (zubrilina.density(2, mid), 0.8 * zubrilina.density(2, mid), zubrilina.density(2, y))
+    six = (atkin.density(6, mid), atkin.density(6, y), zubrilina.density(6, mid),
+           zubrilina.density(6, y))
+    fig = plot_level(edges, y, two, six, ("weight 2", "weight 6"))
+    fig.savefig(tmp_path / "level.png")
+    assert len(fig.axes) == 2
+    assert len(fig.axes[1].get_legend().get_texts()) == 4
