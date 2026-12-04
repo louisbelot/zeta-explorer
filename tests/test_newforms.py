@@ -114,3 +114,5 @@ def test_eigensystems_are_hecke_eigenforms(k, N):
 def test_level_must_be_coprime():
     with pytest.raises(ValueError):
         trace(4, 14, 7)
+    with pytest.raises(ValueError):
+        trace(2, 1, 15)
