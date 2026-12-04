@@ -8,7 +8,8 @@ import numpy as np
 from zeta_explorer.atkin import pairs
 from zeta_explorer.characters import factor
 from zeta_explorer.explicit import primes
-from zeta_explorer.murmur import arith, hurwitz_table
+from zeta_explorer.hurwitz import table
+from zeta_explorer.murmur import arith
 from zeta_explorer.newforms import dimension
 
 
@@ -73,7 +74,7 @@ def murmuration(k: int, levels: np.ndarray, edges: np.ndarray) -> tuple[np.ndarr
     N, p = pairs(levels, edges[0], edges[-1])
     keep = p > 2
     N, p = N[keep], p[keep]
-    H = hurwitz_table(int(4 * (p * N).max()))
+    H = table(int(4 * (p * N).max()))
     dims = np.array([dimension(k, int(n)) for n in N], dtype=float)
     b = np.digitize(p / N, edges) - 1
     total = np.bincount(b, dims, len(edges) - 1)
