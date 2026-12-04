@@ -49,6 +49,8 @@ def _integral(x: Fraction, what: str) -> int:
 
 @functools.cache
 def trace(k: int, n: int, N: int) -> int:
+    if factor(N) != [(N, 1)]:
+        raise ValueError("plain traces are only implemented at prime level")
     if math.gcd(n, N) != 1:
         raise ValueError("n must be prime to the level")
     t_max = math.isqrt(4 * n)
