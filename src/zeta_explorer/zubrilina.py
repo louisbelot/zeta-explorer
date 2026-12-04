@@ -63,11 +63,14 @@ def traces(k: int, N: np.ndarray, p: np.ndarray, H: np.ndarray) -> np.ndarray:
     return (-1) ** (k // 2) * (-s / 2 + (k == 2) * (p + 1))
 
 
-def murmuration(k: int, X: int, Y: int, edges: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    edges = np.asarray(edges, dtype=float)
+def squarefree_levels(X: int, Y: int) -> np.ndarray:
     levels = np.arange(X, X + Y + 1)
-    _, _, sqfree = arith(X + Y)
-    N, p = pairs(levels[sqfree[levels]], edges[0], edges[-1])
+    return levels[arith(X + Y)[2][levels]]
+
+
+def murmuration(k: int, levels: np.ndarray, edges: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    edges = np.asarray(edges, dtype=float)
+    N, p = pairs(levels, edges[0], edges[-1])
     keep = p > 2
     N, p = N[keep], p[keep]
     H = hurwitz_table(int(4 * (p * N).max()))

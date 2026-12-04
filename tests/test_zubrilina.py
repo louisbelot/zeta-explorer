@@ -3,7 +3,14 @@ import pytest
 
 from zeta_explorer.murmur import hurwitz_table
 from zeta_explorer.newforms import trace_w
-from zeta_explorer.zubrilina import chebyshev_u, constants, density, murmuration, traces
+from zeta_explorer.zubrilina import (
+    chebyshev_u,
+    constants,
+    density,
+    murmuration,
+    squarefree_levels,
+    traces,
+)
 
 
 def test_chebyshev_u_matches_the_recurrence():
@@ -41,6 +48,6 @@ def test_constants_converge():
 @pytest.mark.parametrize("k,tol", [(2, 0.2), (4, 0.1), (6, 0.08)])
 def test_squarefree_levels_follow_the_density(k, tol):
     edges = np.linspace(0, 2.5, 11)
-    data, pred = murmuration(k, 300, 150, edges)
+    data, pred = murmuration(k, squarefree_levels(300, 150), edges)
     assert np.abs(data - pred).max() < tol
     assert pred.max() > 1

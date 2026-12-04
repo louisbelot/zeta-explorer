@@ -77,11 +77,15 @@ def pairs(levels: np.ndarray, lo: float, hi: float) -> tuple[np.ndarray, np.ndar
     return N[keep], p[keep]
 
 
-def murmuration(k: int, X: int, Y: int, edges: np.ndarray,
+def prime_levels(X: int, Y: int) -> np.ndarray:
+    ps = primes(X + Y)
+    return ps[ps >= X]
+
+
+def murmuration(k: int, levels: np.ndarray, edges: np.ndarray,
                 tol: float = 1e-6) -> tuple[np.ndarray, np.ndarray]:
     edges = np.asarray(edges, dtype=float)
-    Ns = primes(X + Y)
-    N, p = pairs(Ns[Ns >= X], edges[0], edges[-1])
+    N, p = pairs(levels, edges[0], edges[-1])
     y = p / N
     data = twisted(k, N, p, cutoff(k, edges[-1], tol))
     b = np.digitize(y, edges) - 1
