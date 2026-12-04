@@ -3563,6 +3563,118 @@ murmuration(4000, w, [0.3, 0.7])            # 0.0
 nu(0.5, 1.5), nu(0, 40)                     # 1.0, 8.75
 ```
 
+### Murmurations in the level aspect
+
+The two previous sections fix the level at 1 and let the weight grow. The original
+murmurations (He, Lee, Oliver and Pozdnyakov) were the other way around: elliptic curves,
+so weight 2, with the conductor growing. Zubrilina proved that case for newforms of
+squarefree level (arXiv:2310.07681, Inventiones 2025): averaged over squarefree N in
+[X, X + Y], the sum of ε_f √p λ_f(p) over newforms divided by their number tends to
+
+M_k(y) = α(−1)^(k/2−1)/(k − 1) · Σ_(1 ≤ r ≤ 2√y) ν(r) √(4y − r²) U_(k−2)(r/2√y) + β√y/(k − 1) − γ·[k = 2]·y
+
+with y = p/N, U the Chebyshev polynomial of the second kind and α, β, γ, ν(r) Euler
+products (α = 3.965410792525, β = 7.862553897997, γ = 17.034754466241 from primes below
+10⁷). The density has a kink wherever y = r²/4, so at 1/4, 1 and 9/4 in the figure.
+
+Testing this needs Σ_f ε_f a_f(p) at many levels without computing a single newform.
+`newforms.py` gets it from the trace of T_p W_N. For N squarefree and (n, N) = 1,
+Popa's formula (arXiv:1706.02691, Theorem 4 with ℓ = N) is
+
+Tr(T_n W_N) = −N^(−(k−2)/2)/2 · Σ_(t ≡ 0 mod N, t² < 4Nn) p_(k−2)(t, Nn) h(4Nn − t²) + [k = 2]·σ(n)
+
+where p_w is the Gegenbauer polynomial (Σ p_w(t, n)x^w = 1/(1 − tx + nx²)), h(D) = H(D)
+for odd N and H(D) − H(D/4) for even N, and H is the Hurwitz class number. The
+hyperbolic terms vanish because each prime of N divides exactly one of a, d in ad = nN.
+On old forms W_N swaps f(z) and f(qz) for some q | N, so its trace there is 0 and the
+formula is already a sum over newforms. With ε_f = i^k η_f (η_f the W_N eigenvalue),
+Σ_f ε_f a_f(p) = (−1)^(k/2) Tr(T_p W_N). Writing t = rN, the r = 0 term is H(4pN)/2
+and the r ≥ 1 terms only switch on once p > r²N/4, which is where the kinks come from.
+
+At prime level `newforms.trace` also gives the plain Hecke traces, with the Γ₀(N) class
+number H_N(D) = (1 + (−D/N))(H(D) − H(D/N²)) + (N + 1)H(D/N²) in Eichler-Selberg. That
+is the number of projective roots mod N of each binary quadratic form, summed with
+weights 1/2 and 1/3 at the extra automorphisms, and a brute-force count over reduced
+forms agrees for N = 3, 5, 7. The checks against things computed some other way:
+
+- level 11 is 11a: Tr T_p equals p + 1 − #E(F_p) for every p < 60 and Tr W₁₁ = −1;
+- level 37 splits into 37a and 37b, with a_p from point counts and W signs +1 and −1
+  (37a has rank 1, so ε = −η = −1);
+- Tr(T_p W_N) at levels 14, 15 and 26 is minus the sum of a_p over 14a, 15a and 26a + 26b
+  (all rank 0);
+- Tr T₁ equals the closed-form dimension for every prime N ≤ 43 and N = 101 at weights 2
+  to 24, and the new dimensions at 6, 10, 21, 30, 35, 39 and 42 are 0, 0, 1, 1, 3, 3, 1.
+
+`eigensystems` then splits the space into eigenforms using traces only. With m₁ .. m_d
+coprime to N, G = (Tr T_(m_i) T_(m_j)) is A Aᵀ for A = (a_f(m_i)), and G⁻¹ times the
+same matrix with a T_q inserted is A⁻ᵀ diag(a_f(q)) Aᵀ. Its eigenvectors give A up to
+scaling, a_f(1) = 1 fixes the scaling, and after that every a_f(n) and every η_f comes
+from a d × d solve. The results satisfy a(6) = a(2)a(3) and a(4) = a(2)² − 2^(k−1) to
+1e−8 at five levels.
+
+With harmonic weights the sum has a closed form, like at level 1. Petersson's formula for
+the pair of cusps ∞ and 0 has no diagonal term and Kloosterman sums of modulus c√N with
+(c, N) = 1:
+
+Σ_f ω_f ε_f λ_f(n) = 2π N^(−1/2) Σ_((c, N) = 1) S(1, nN̄; c)/c · J_(k−1)(4π√(n/N)/c).
+
+The sign is the one thing a derivation could get wrong, so `tests/test_atkin.py` checks
+it on eigenforms. The weights ω_f are solved from the plain Petersson formula (c ≡ 0 mod
+N) at the first d integers, and the twisted sum at nine primes then matches
+Σ ω_f (−1)^(k/2) η_f λ_f(p) to 1e−9 at weight 6 (limited by the cutoff) and 1e−14 at
+weights 8 and 10, including the 8-dimensional space at level 11, weight 10. Over prime
+N the residue N̄ is uniform on the units mod c, the average of S(1, a; c) over units is
+μ(c)²/φ(c), and the limit is smooth:
+
+M_k^h(y) = 2π√y · Σ_(c squarefree) J_(k−1)(4π√y/c)/(cφ(c)).
+
+At level 1 the weight runs through the Bessel order and every (c, k) leaves an atom; here
+the order is fixed and the argument moves, so there are no atoms at all. Only weights
+with no level 1 cusp forms (4 to 10 and 14) are used, so that at prime level every form
+is new. The c sum is cut where the Weil bound |S| ≤ d(c)√c with d(c) ≤ 4c^(1/3) (true
+below 10⁶) and J_ν(x) ≤ (x/2)^ν/ν! put the tail under 1e−6: c ≤ 281 at weight 6, 53 at
+weight 8. At weight 4 the same bound asks for c in the tens of thousands, so weight 4
+is left out of the harmonic runs.
+
+Results with bins of 0.05 on [0, 2.5] (natural weights: 246 squarefree levels in
+[1000, 1400], class numbers tabulated to 2·10⁷; harmonic weights: the 135 primes in
+[1000, 2000]). "Fit" is the least-squares multiple of the density that best matches the
+data.
+
+| weights | levels | max error | rms error | fit |
+|---|---|---|---|---|
+| natural, k = 2 | squarefree | 0.195 | 0.052 | 0.994 |
+| natural, k = 2 | primes only | 1.031 | 0.364 | 0.819 |
+| natural, k = 6 | squarefree | 0.028 | 0.011 | 1.001 |
+| harmonic, k = 6 | primes | 0.061 | 0.017 | 1.002 |
+| harmonic, k = 8 | primes | 0.022 | 0.005 | 1.000 |
+| harmonic, k = 10 | primes | 0.004 | 0.001 | 1.000 |
+
+The second row is not noise. α, β and γ come from averaging class numbers over squarefree
+N, and at a small prime q a squarefree level is divisible by q a fixed fraction of the
+time while a prime level never is. Restricted to the 54 primes in [1000, 1400] the data
+keeps the shape of M₂ but sits 18% low in the least-squares sense, so prime levels need
+their own Euler products. The harmonic density has no such issue because it was derived
+for primes in the first place.
+
+![Murmurations in the level aspect](docs/level.png)
+
+Left: weight 2 against Zubrilina's density, for all squarefree levels and for prime
+levels only. Right: weight 6 with natural weights (squarefree levels) and harmonic
+weights (prime levels), each against its own limit.
+
+```python
+from zeta_explorer import atkin, zubrilina
+from zeta_explorer.newforms import dimension, eigensystems, trace, trace_w
+
+trace(2, 13, 11), trace_w(2, 1, 37), dimension(2, 35)   # 4, 0, 3
+a, eta = eigensystems(6, 7, [2, 3])                    # a_f(2) = 8.2749, 0.7251, -10
+atkin.murmuration(8, atkin.prime_levels(1000, 1000), [1.2, 1.3])
+                                                        # data -0.1239, limit -0.1232, 0.1 s
+zubrilina.murmuration(2, zubrilina.squarefree_levels(500, 200), [0.85, 0.95])
+                                                        # data -1.514, density -1.481
+```
+
 ### Dedekind zeta of quadratic fields
 
 ![Zeros of zeta and L(s, χ₋₄), and the spacing distribution of their union](docs/dedekind.png)
