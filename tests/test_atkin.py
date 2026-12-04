@@ -12,6 +12,7 @@ from zeta_explorer.atkin import (
     kloosterman_row,
     murmuration,
     petersson,
+    prime_levels,
     twisted,
 )
 from zeta_explorer.characters import totient
@@ -74,6 +75,6 @@ def test_density_against_mpmath(k):
 
 def test_level_murmuration_follows_the_density():
     edges = np.linspace(0.25, 3, 12)
-    data, pred = murmuration(8, 700, 400, edges)
+    data, pred = murmuration(8, prime_levels(700, 400), edges)
     assert np.abs(data - pred).max() < 0.05
     assert pred.min() < -0.5 and pred.max() > 2
