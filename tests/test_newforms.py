@@ -6,13 +6,22 @@ import pytest
 from zeta_explorer.explicit import primes
 from zeta_explorer.newforms import dimension, eigensystems, hurwitz_level, trace, trace_w
 
-CURVES = {"11a": (-1, -10, -20), "37a": (0, -1, 0), "37b": (1, -23, -50)}
+CURVES = {
+    "11a": (0, -1, 1, -10, -20),
+    "37a": (0, 0, 1, -1, 0),
+    "37b": (0, 1, 1, -23, -50),
+    "14a": (1, 0, 1, 4, -6),
+    "15a": (1, 1, 1, -10, -10),
+    "26a": (1, 0, 1, -5, -8),
+    "26b": (1, -1, 1, -3, 3),
+}
 
 
 def _ap(curve, p):
-    a2, a4, a6 = CURVES[curve]
+    a1, a2, a3, a4, a6 = CURVES[curve]
     x, y = np.arange(p)[:, None], np.arange(p)[None, :]
-    affine = np.count_nonzero((y * y + y - (x**3 + a2 * x * x + a4 * x + a6)) % p == 0)
+    lhs = y * y + a1 * x * y + a3 * y
+    affine = np.count_nonzero((lhs - (x**3 + a2 * x * x + a4 * x + a6)) % p == 0)
     return p - affine
 
 
@@ -30,6 +39,23 @@ def test_level_37_splits_into_37a_and_37b():
     want = np.array([[_ap(c, p) for p in ps] for c in ("37b", "37a")])
     assert np.allclose(a[order], want, atol=1e-9)
     assert np.allclose(eta[order], [-1, 1], atol=1e-9)
+
+
+@pytest.mark.parametrize("N,curves", [(14, ["14a"]), (15, ["15a"]), (26, ["26a", "26b"])])
+def test_squarefree_rank_zero_levels(N, curves):
+    assert dimension(2, N) == len(curves)
+    assert trace_w(2, 1, N) == -len(curves)
+    for p in primes(50):
+        if N % p:
+            assert trace_w(2, int(p), N) == -sum(_ap(c, int(p)) for c in curves)
+
+
+def test_new_dimensions_at_composite_levels():
+    got = {N: dimension(2, N) for N in (6, 10, 21, 30, 35, 39, 42)}
+    assert got == {6: 0, 10: 0, 21: 1, 30: 1, 35: 3, 39: 3, 42: 1}
+    assert dimension(4, 6) == 1
+    with pytest.raises(ValueError):
+        dimension(2, 12)
 
 
 @pytest.mark.parametrize("k", [2, 4, 6, 8, 12, 14, 24])
