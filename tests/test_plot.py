@@ -65,6 +65,7 @@ from zeta_explorer.plot import (
     plot_odd_excision,
     plot_onelevel,
     plot_pairs,
+    plot_prime_levels,
     plot_race,
     plot_rank_two,
     plot_rs_error,
@@ -670,3 +671,18 @@ def test_plot_level(tmp_path):
     fig.savefig(tmp_path / "level.png")
     assert len(fig.axes) == 2
     assert len(fig.axes[1].get_legend().get_texts()) == 4
+
+
+def test_plot_prime_levels(tmp_path):
+    from zeta_explorer import zubrilina
+
+    edges = np.linspace(0, 2.5, 11)
+    y = np.linspace(0.005, 2.5, 200)
+    mid = (edges[1:] + edges[:-1]) / 2
+    panels = [(zubrilina.density(k, mid, prime=True), zubrilina.density(k, y, prime=True),
+               zubrilina.density(k, y)) for k in (2, 4)]
+    fig = plot_prime_levels(edges, y, panels, ["weight 2", "weight 4"])
+    fig.savefig(tmp_path / "prime_level.png")
+    assert len(fig.axes) == 2
+    assert fig.axes[0].get_legend().get_texts()[1].get_text() == "prime-level density"
+    assert fig.axes[1].get_legend() is None
