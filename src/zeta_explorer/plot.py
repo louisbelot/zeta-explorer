@@ -2792,3 +2792,38 @@ def plot_harmonic(
         _style(ax)
     fig.tight_layout()
     return fig
+
+
+def plot_level(
+    edges: ArrayLike, y: ArrayLike, two: tuple[ArrayLike, ArrayLike, ArrayLike],
+    six: tuple[ArrayLike, ArrayLike, ArrayLike, ArrayLike], titles: tuple[str, str],
+) -> Figure:
+    import matplotlib.pyplot as plt
+
+    fig, (left, right) = plt.subplots(1, 2, figsize=(12, 4.6), facecolor=SURFACE)
+    edges = np.asarray(edges, dtype=float)
+    mid = (edges[1:] + edges[:-1]) / 2
+    squarefree, prime, curve = two
+    left.plot(y, curve, color=ACCENT, linewidth=1.5, label="Zubrilina's density M₂(y)")
+    left.plot(mid, squarefree, "o", color=SERIES, markersize=3.4, label="squarefree levels")
+    left.plot(mid, prime, "x", color=INK_SECONDARY, markersize=4, label="prime levels only")
+    left.set_ylabel("average of ε_f √p λ_f(p)", color=INK)
+    left.set_title(titles[0], color=INK, fontsize=11, loc="left")
+
+    har, har_curve, nat, nat_curve = six
+    right.plot(y, nat_curve, color=ACCENT, linewidth=1.5, label="natural: M₆(y)")
+    right.plot(mid, nat, "o", color=ACCENT, markerfacecolor="none", markersize=4,
+               label="natural, squarefree levels")
+    right.plot(y, har_curve, color=ORDINAL[4], linewidth=1.5,
+               label="harmonic: 2π√y Σ J₅(4π√y/c)/(cφ(c))")
+    right.plot(mid, har, "s", color=SERIES, markersize=3, label="harmonic, prime levels")
+    right.set_title(titles[1], color=INK, fontsize=11, loc="left")
+    for ax, loc in ((left, "lower right"), (right, "upper left")):
+        ax.axhline(0, color=INK_SECONDARY, linewidth=0.6)
+        ax.set_xlim(edges[0], edges[-1])
+        ax.set_xlabel("y = p / N", color=INK)
+        ax.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc=loc)
+        ax.set_facecolor(SURFACE)
+        _style(ax)
+    fig.tight_layout()
+    return fig
