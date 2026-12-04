@@ -2892,3 +2892,65 @@ Checks (53 tests, ~18 s):
 Next: the prime-level version of Zubrilina's constants, so the primes-only data has its own
 prediction; then weight 2 with harmonic weights, where Petersson converges only
 conditionally and the c sum needs smoothing.
+
+## 2026-12-04: Prime levels and fast class numbers
+
+Zubrilina's density only fits squarefree levels; restricted to primes the data sat 18% low.
+This entry derives the density for prime levels and replaces the reduced-form class number
+table with one that costs O(M log M), which pushes the natural-weight runs from levels
+near 1400 to 2600.
+
+What got built:
+
+- `hurwitz.py`: `table(M)` returns H(D) for every D ≤ M. Three theta products give
+  H(8k + 3), H(16k + 4) and H(16k + 8) (∇³, ∇(q²)θ² and ∇(q²)²θ by FFT), every
+  D ≡ 0 mod 4 follows from H(4^e D₀) = H(D₀)(1 + (2 − χ(2))(2^e − 1)), and D ≡ 7 mod 8
+  comes from the Kronecker-Hurwitz relation at even n. There the odd t terms are
+  ∇·U with U_j = H(8j + 7), so U is a power series division by ∇, done exactly mod
+  998244353 with python-flint's `inverse_series_trunc`. The even t terms need H(4m) with
+  7 mod 8 parts at a quarter of the index, so the solve runs in stages [J, 4J).
+- `zubrilina.density(k, y, prime=True)` and `zubrilina.murmuration(..., prime=True)`:
+  α = 2πA with A Artin's constant, β = 2π, γ = 12 and
+  ν(r) = Π_(q | r) q(q − 1)/(q² − q − 1).
+- `plot.plot_prime_levels` and docs/prime_level.png.
+- python-flint moved from the optional extras into the core dependencies, since the
+  murmuration code now needs it.
+
+Design notes:
+
+- The prime-level constants come from writing H(D)π/√D as a product of local factors
+  λ_q(D), which depend only on the q-adic class of D, and averaging each one over
+  D = N²(4u − r²) with u = p/N uniform on the q-adic units. For q ∤ r the unit 4u − r²
+  never hits the class −r² mod q, which is a class where the character is +1, and that
+  is where 1 − 1/(q(q − 1)) and so Artin's constant come from. q = 2 needs classes mod 8
+  but lands on the same formula (2/3 and 4/3). Running the same averages over squarefree
+  N reproduces Zubrilina's α, β and ν(r) factor by factor, which I checked by hand before
+  trusting the prime version.
+- First attempt at the table used the 62-bit modulus 2^62 − 57: the series inverse at
+  length 5·10⁶ took 8.6 s. 998244353 takes 4.7 s, and the largest 24·H(8j + 7) below
+  4·10⁷ is 324,240, so the symmetric lift is safe with a wide margin.
+- r₃ alone can not do it: r₃ vanishes on 4^a(8b + 7), and Mosunov and Jacobson
+  (arXiv:1502.07953) also handle Δ ≡ 1 mod 8 separately. The theta products are
+  Gauss's theorem split by how many of the three squares are odd.
+- Memory is now the limit, not time: 10⁸ takes 47 s, but levels near 10⁴ need
+  D ≈ 10⁹, which is 8 GB as a dense table. That needs a segmented lookup from the base
+  arrays instead of a full table.
+
+Checks (new tests: 16 in test_hurwitz, 33 in test_zubrilina, 1 in test_plot):
+
+- `table12` equals `hecke.hurwitz` (exact fractions) for every D ≤ 3000 and at random D
+  near 10⁶ that land in the late stages; equals the old reduced-form enumeration for every
+  D ≤ 2·10⁵; h(−D) = 3, 3, 5, 7, 5, 5, 5, 11, 13, 9, 15 for D = 23 ... 239.
+- The Kronecker-Hurwitz relation at odd n ≤ 4000, which the construction never uses.
+- Local averages against brute force over the units mod q^a for q = 2, 3, 5, 7 and six
+  values of r; global averages of πH(D)/√D over prime pairs against ζ(2)·A·ν(r), within
+  0.4% for r = 0 to 3.
+- Timings, old enumeration against `hurwitz.table`: 3.1 s vs 1.2 s at 4·10⁶, 52.8 s vs
+  5.6 s at 1.6·10⁷, 363 s vs 19.3 s at 4·10⁷.
+- Production, bins of 0.05 on [0, 2.5]: the 75 primes in [2000, 2600] against the
+  prime density give fit 0.986, 1.004, 0.998 and rms 0.056, 0.030, 0.015 at k = 2, 4, 6
+  (against Zubrilina's density: 0.831, 0.780, 0.813). The 245 squarefree levels in
+  [2000, 2400] at k = 2: rms 0.027, fit 0.998 (it was 0.052 at [1000, 1400]).
+
+Next: harmonic weights at weight 2 and 4 in the level aspect, where the Kloosterman sum
+needs smoothing; a segmented class number lookup for levels near 10⁴.
