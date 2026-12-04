@@ -9,7 +9,7 @@ from zeta_explorer.atkin import pairs
 from zeta_explorer.characters import factor
 from zeta_explorer.explicit import primes
 from zeta_explorer.hurwitz import table
-from zeta_explorer.murmur import arith
+from zeta_explorer.murmur import ARTIN, arith
 from zeta_explorer.newforms import dimension
 
 
@@ -26,6 +26,10 @@ def nu(r: int) -> float:
     return math.prod(1 + q * q / (q**4 - 2 * q * q - q + 1) for q, _ in factor(r))
 
 
+def nu_prime(r: int) -> float:
+    return math.prod(q * (q - 1) / (q * q - q - 1) for q, _ in factor(r))
+
+
 def chebyshev_u(w: int, x: np.ndarray) -> np.ndarray:
     theta = np.arccos(np.clip(x, -1, 1))
     s = np.sin(theta)
@@ -34,16 +38,19 @@ def chebyshev_u(w: int, x: np.ndarray) -> np.ndarray:
     return np.where(flat, (w + 1) * np.cos(theta) ** w, ratio)
 
 
-def density(k: int, y: np.ndarray) -> np.ndarray:
+def density(k: int, y: np.ndarray, prime: bool = False) -> np.ndarray:
     y = np.asarray(y, dtype=float)
-    alpha, beta, gamma = constants()
+    if prime:
+        alpha, beta, gamma, weight = 2 * math.pi * ARTIN, 2 * math.pi, 12.0, nu_prime
+    else:
+        alpha, beta, gamma, weight = *constants(), nu
     out = beta * np.sqrt(y) / (k - 1) - gamma * (k == 2) * y
     sign = (-1) ** (k // 2 - 1)
     for r in range(1, math.isqrt(int(4 * y.max())) + 1):
         inside = 4 * y > r * r
         ys = np.where(inside, y, r * r)
         term = np.sqrt(4 * ys - r * r) * chebyshev_u(k - 2, r / (2 * np.sqrt(ys)))
-        out += sign * alpha / (k - 1) * nu(r) * np.where(inside, term, 0.0)
+        out += sign * alpha / (k - 1) * weight(r) * np.where(inside, term, 0.0)
     return out
 
 
@@ -69,7 +76,8 @@ def squarefree_levels(X: int, Y: int) -> np.ndarray:
     return levels[arith(X + Y)[2][levels]]
 
 
-def murmuration(k: int, levels: np.ndarray, edges: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def murmuration(k: int, levels: np.ndarray, edges: np.ndarray,
+                prime: bool = False) -> tuple[np.ndarray, np.ndarray]:
     edges = np.asarray(edges, dtype=float)
     N, p = pairs(levels, edges[0], edges[-1])
     keep = p > 2
@@ -79,4 +87,4 @@ def murmuration(k: int, levels: np.ndarray, edges: np.ndarray) -> tuple[np.ndarr
     b = np.digitize(p / N, edges) - 1
     total = np.bincount(b, dims, len(edges) - 1)
     data = np.bincount(b, traces(k, N, p, H), len(edges) - 1) / total
-    return data, np.bincount(b, dims * density(k, p / N), len(edges) - 1) / total
+    return data, np.bincount(b, dims * density(k, p / N, prime), len(edges) - 1) / total
