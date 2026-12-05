@@ -1,6 +1,6 @@
 import { Chart } from "./chart.js"
 
-export function statsPlots(spacingCanvas, pairCanvas, intro, data) {
+export function statsPlots(spacingCanvas, pairCanvas, residualCanvas, intro, data) {
   const [m, e] = data.t0.toExponential(2).split("e+")
   const t0 = `${m}·10${[...e].map((c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]).join("")}`
   intro.textContent +=
@@ -9,6 +9,7 @@ export function statsPlots(spacingCanvas, pairCanvas, intro, data) {
 
   const spacing = new Chart(spacingCanvas, { l: 40, r: 10, t: 12, b: 30 })
   const pair = new Chart(pairCanvas, { l: 40, r: 10, t: 12, b: 30 })
+  const residual = new Chart(residualCanvas, { l: 52, r: 10, t: 12, b: 30 })
 
   return () => {
     const sp = data.spacing
@@ -27,6 +28,23 @@ export function statsPlots(spacingCanvas, pairCanvas, intro, data) {
     pair.clear()
     pair.axes({ xLabel: "u", yLabel: "R₂(u)" })
     pair.line(pc.uu, pc.montgomery, { color: pair.colors.series, width: 2 })
+    pair.line(pc.uu, pc.bk, { color: pair.colors.accent, width: 1.6 })
     pair.dots(pc.u, pc.r, { color: pair.colors.ink, r: 2.4 })
+
+    const rs = data.residual
+    const lo = Math.min(...rs.r.map((r, i) => r - rs.err[i]), ...rs.bk)
+    const hi = Math.max(...rs.r.map((r, i) => r + rs.err[i]), ...rs.bk)
+    const pad = (hi - lo) * 0.08
+    residual.resize()
+    residual.setView(0, rs.uu.at(-1), lo - pad, hi + pad)
+    residual.clear()
+    residual.axes({ xLabel: "u", yLabel: "R₂ − Montgomery" })
+    residual.line([0, rs.uu.at(-1)], [0, 0], { color: residual.colors.series, width: 2 })
+    residual.line(rs.uu, rs.bk, { color: residual.colors.accent, width: 2 })
+    rs.u.forEach((u, i) => {
+      const [r, e] = [rs.r[i], rs.err[i]]
+      residual.line([u, u], [r - e, r + e], { color: residual.colors.muted, width: 1 })
+    })
+    residual.dots(rs.u, rs.r, { color: residual.colors.ink, r: 2.4 })
   }
 }
