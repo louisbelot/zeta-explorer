@@ -2904,3 +2904,55 @@ def plot_bogomolny(panels: list[dict], ells: ArrayLike, gue: ArrayLike) -> Figur
         _style(ax)
     fig.tight_layout()
     return fig
+
+
+def plot_kernel_spacing(spacing: list[dict], chi2: dict, pairs: list[dict]) -> Figure:
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(2, 2, figsize=(12, 9), facecolor=SURFACE)
+    for ax, p in zip(axes[0], spacing, strict=True):
+        ax.axhline(0, color=INK_SECONDARY, linewidth=0.8)
+        ax.errorbar(p["s"], p["residual"], yerr=p["err"], fmt="o", color=INK, markersize=2.2,
+                    elinewidth=0.7, ecolor=INK_SECONDARY, label=f"{p['zeros']:,} zeros")
+        ax.plot(p["sg"], p["bblm"], color=SERIES, linewidth=1.6, linestyle="--",
+                label="CUE correction (Bogomolny et al.)")
+        ax.plot(p["sg"], p["bfm"], color=ACCENT, linewidth=1.8,
+                label=f"rescaled kernel, β = {p['beta']:.3f}")
+        ax.set_xlim(0, 3)
+        ax.set_xlabel("spacing s (mean spacings)", color=INK)
+        ax.set_title(f"{p['title']}, N_eff = {p['n_eff']:.2f}", color=INK, fontsize=11,
+                     loc="left")
+        ax.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="lower left")
+    axes[0, 0].set_ylabel("N_eff² (p(s) − p_GUE(s))", color=INK)
+
+    ax = axes[1, 0]
+    x = np.asarray(chi2["n_eff"], dtype=float)
+    for (name, vals), color, marker in zip(
+        chi2["series"].items(), (INK_SECONDARY, SERIES, ACCENT), ("s", "^", "o"), strict=True
+    ):
+        ax.plot(x, vals, marker=marker, color=color, linewidth=1.4, markersize=5, label=name)
+    ax.axhline(1, color=INK_SECONDARY, linewidth=0.8, linestyle=":")
+    ax.set_yscale("log")
+    for xi, lab in zip(x, chi2["labels"], strict=True):
+        ax.annotate(lab, (xi, 1), textcoords="offset points", xytext=(0, 6), ha="center",
+                    fontsize=8.5, color=INK_SECONDARY)
+    ax.set_xlabel("N_eff = log(t/2π) / √(12Λ)", color=INK)
+    ax.set_ylabel("χ² per bin, spacings s < 3", color=INK)
+    ax.set_title("Goodness of fit against height", color=INK, fontsize=11, loc="left")
+    ax.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="upper right")
+
+    ax = axes[1, 1]
+    for p, color in zip(pairs, ORDINAL[-len(pairs):], strict=True):
+        ax.plot(p["u"], p["scaled"], "o", color=color, markersize=2.6)
+        ax.plot(p["x"], p["bk"], color=color, linewidth=1.4, label=p["label"])
+    ax.set_xlim(0, pairs[0]["x"][-1])
+    ax.set_xlabel("u (mean spacings)", color=INK)
+    ax.set_ylabel("log²(t/2π) (R₂(u) − 1 + (sin πu / πu)²)", color=INK)
+    ax.set_title("Pair correlation residual times log²(t/2π)", color=INK, fontsize=11,
+                 loc="left")
+    ax.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="lower right")
+    for ax in axes.ravel():
+        ax.set_facecolor(SURFACE)
+        _style(ax)
+    fig.tight_layout()
+    return fig
