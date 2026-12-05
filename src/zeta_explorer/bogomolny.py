@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import functools
 import math
+from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 
 import mpmath
@@ -139,7 +140,7 @@ def _rz_term(d: np.ndarray, beta: float) -> np.ndarray:
     return math.pi * d * np.sin(math.pi * beta * d) / 6
 
 
-def kernel_gap(s: float, k, m: int = 40) -> float:
+def kernel_gap(s: float, k: Callable[[np.ndarray], np.ndarray], m: int = 40) -> float:
     if s <= 0:
         return 1.0
     x, w = _nodes(s, m)
