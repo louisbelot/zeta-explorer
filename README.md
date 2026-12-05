@@ -3874,25 +3874,57 @@ Gauss's three squares theorem in generating function form gives
 
 each one FFT product. Every D ≡ 0 mod 4 reduces to these by D = 4^e D₀ and the local
 factor above: H(4^e D₀) = H(D₀)(1 + (2 − χ(2))(2^e − 1)). That leaves D ≡ 7 mod 8, which
-no sum of three squares can see (r₃ vanishes there). For those the table solves the
-Kronecker-Hurwitz relation Σ_t H(4n − t²) = 2σ(n) − λ(n), λ(n) = Σ_(d | n) min(d, n/d), at
-even n = 2k. The odd t give H(8(k − T_i) − 1) for triangular T_i, so the unknowns
-U_j = H(8j + 7) satisfy ∇·U = (right side − even t terms)/2, a power series division by
-∇. The even t terms only involve H(4m) with m ≤ 2k, whose 7 mod 8 parts sit at a
-quarter of the index, so the table is filled in stages [J, 4J) and each stage is one
-series division (python-flint, mod 998244353; the true values are far below the
-modulus). Exact against the reduced-form count for every D ≤ 3000, at random D
-near 10⁶ and for every D ≤ 2·10⁵; the Kronecker-Hurwitz relation at odd n, which the
-construction never uses, holds exactly to 16,000.
+no sum of three squares can see (r₃ vanishes there). For those the table uses Eichler's
+relation for odd n,
 
-| M | reduced forms | `hurwitz.table` |
-|---|---|---|
-| 4·10⁶ | 3.1 s | 1.2 s |
-| 1.6·10⁷ | 52.8 s | 5.6 s |
-| 4·10⁷ | 363 s | 19.3 s |
-| 10⁸ | | 46.8 s |
+Σ_s H(n − s²) = σ(n)/3 − λ(n)/2,  λ(n) = Σ_(d | n) min(d, n/d)
 
-Above 10⁸ the dense int64 table itself (8 bytes per D) is the limit, not the time.
+(Mertens, "Eichler-Selberg type identities for mixed mock modular forms", states it with
+λ₁ = λ/2). At n = 8k + 7 an odd s gives n − s² ≡ 6 mod 8, where H vanishes. With s = 2u,
+even u land on 8(k − 2v²) + 7 and odd u on 8(k − 4T_v) + 3, so the unknowns
+U_k = H(8k + 7) satisfy
+
+θ(q²)·U = σ/3 − λ/2 − 2∇(q⁴)·H₃,  H₃ = Σ H(8k + 3)q^k,
+
+one power series division by θ(q²) (python-flint, mod 998244353; the true values are far
+below the modulus). θ(q²) only has even powers, so even and odd k are two independent
+divisions of half the length. σ and λ are only needed at n ≡ 7 mod 8, and a sieve over
+odd d ≤ √n fills them directly: such an n is never a square, so every divisor d < √n
+pairs with a distinct cofactor e ≡ 7d mod 8 and adds 4e − 8d to the right side (in units
+of 1/12).
+
+The table never stores H densely. It keeps the four base series 12H(8k + 3),
+12H(16k + 4), 12H(16k + 8) and 12H(8k + 7) as int32, 3M/8 entries in all, so 1.5 bytes
+per D instead of 8. A lookup writes D = 2^v·u with u odd: for even v, u ≡ 3 mod 4 is a
+base class itself and u ≡ 1 mod 4 means 4u, for odd v it is 8u, each with the 4^e factor
+above, so H(D) costs a few vectorized integer operations with no loop over e.
+
+Checks: exact against the reduced-form count for every D ≤ 3000, at random D near 10⁶
+and at D = d·4^e up to 5·10⁴; the Kronecker-Hurwitz relation Σ_t H(4n − t²) =
+2σ(n) − λ(n), which the construction never uses, holds exactly at every n ≤ 4000, and
+Eichler's relation holds at every odd n < 20,000 although only n ≡ 7 mod 8 went in.
+
+Build time and peak memory (the peak includes 10⁷ random lookups after the build) against
+reduced forms and the previous dense table, which solved the Kronecker-Hurwitz relation
+in stages and stored H at every D. All three agree on every D tested; the dense and
+compact tables have the same checksum over 10⁷ random lookups at each M.
+
+| M | reduced forms | dense table | compact table | dense peak | compact peak | compact storage |
+|---|---|---|---|---|---|---|
+| 4·10⁶ | 3.1 s | 1.1 s | 0.8 s | 0.67 GB | 1.25 GB | 0.01 GB |
+| 1.6·10⁷ | 52.8 s | 5.0 s | 3.4 s | 1.15 GB | 1.27 GB | 0.02 GB |
+| 4·10⁷ | 363 s | 18.1 s | 11.3 s | 2.53 GB | 1.30 GB | 0.06 GB |
+| 10⁸ | | 41.5 s | 28.2 s | 4.94 GB | 1.84 GB | 0.14 GB |
+| 10⁹ | | | 582 s | | 11.3 GB | 1.40 GB |
+
+At 10⁹ the peak is the transient FFT for ∇³ (length 2²⁸); what stays in memory is the
+1.4 GB of base series. The division by θ(q²) runs in blocks of 2²³: one flint inverse of
+that length, and for each block the carry from the earlier ones, Σ θ_j U_(k−j) with
+k − j below the block, as an ordinary float FFT, which is exact here because θ is 0, 1
+or 2 and U is a small integer. flint's own series inverse overflows the Windows stack
+somewhere between 2·10⁷ and 3·10⁷ coefficients, so the blocks are also what makes 10⁹
+possible. At 10⁹ the Kronecker-Hurwitz relation holds exactly at 50 random n with
+4n near 10⁹.
 
 ![Murmurations in the level aspect](docs/level.png)
 
@@ -3912,8 +3944,40 @@ zubrilina.murmuration(2, zubrilina.squarefree_levels(500, 200), [0.85, 0.95])
                                                         # data -1.514, density -1.481
 zubrilina.murmuration(4, atkin.prime_levels(500, 300), [0.45, 0.55], prime=True)
                                                         # data 0.670, prime density 0.696
-hurwitz.table(10**6)[[23, 999983]]                     # 3, 1171 in 0.25 s
+hurwitz.table(10**6)[[23, 999983]]                     # 3, 1171 in 0.17 s
 ```
+
+#### Levels near 10⁴
+
+With the compact table, D up to 10⁹ covers y = p/N up to 2.5 at every level below 10⁴.
+One table serves all bands below; building it took 582 s, and each band after that takes
+about a second (Popa's formula needs a handful of lookups per (N, p) pair, and there are
+about 660,000 pairs in the band of 244 levels near 10⁴).
+
+![Murmurations at levels near 10⁴](docs/deep_levels.png)
+
+Bins of 0.05 on [0, 2.5], squarefree levels in bands of width 400 against Zubrilina's
+M_k, prime levels in bands of width 1000 against the prime-level density:
+
+| weight | levels | count | max error | rms error | fit |
+|---|---|---|---|---|---|
+| 2 | squarefree in [1000, 1400] | 246 | 0.195 | 0.052 | 0.994 |
+| 2 | squarefree in [2000, 2400] | 245 | 0.079 | 0.027 | 0.998 |
+| 2 | squarefree in [4000, 4400] | 244 | 0.050 | 0.015 | 0.998 |
+| 2 | squarefree in [6000, 6400] | 245 | 0.060 | 0.019 | 0.997 |
+| 2 | squarefree in [8000, 8400] | 245 | 0.042 | 0.012 | 0.997 |
+| 2 | squarefree in [9600, 10000] | 244 | 0.031 | 0.011 | 0.998 |
+| 2 | primes in [1000, 2000] | 135 | 0.287 | 0.090 | 0.990 |
+| 2 | primes in [9000, 10000] | 112 | 0.081 | 0.029 | 0.998 |
+| 4 | primes in [9000, 10000] | 112 | 0.040 | 0.015 | 1.001 |
+| 6 | squarefree in [9600, 10000] | 244 | 0.023 | 0.006 | 0.998 |
+
+The first two rows are the same numbers as with the dense table above, as they should be.
+From 10³ to 10⁴ the weight 2 rms error drops by a factor of 4.7 for squarefree levels and
+3.1 for primes, close to N^(−0.65) in both cases but not monotone: the band at 6000 is
+worse than the one at 4000. The cusps at y = r²/4 are not where it goes wrong: the
+prediction is averaged over the same pairs as the data, so it crosses each cusp the same
+way. In 12 of the 15 bands the three worst bins all sit above y = 1.4.
 
 ### Dedekind zeta of quadratic fields
 
