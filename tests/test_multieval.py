@@ -139,6 +139,12 @@ def test_zero_near_n_1e14_matches_mpmath_root():
     assert win.t0 == 22514484222491.0
     assert u[17] == pytest.approx(-0.2140055003197900, abs=1e-10)
 
+
+def test_zero_near_n_1e16_matches_mpmath_root():
+    win, u = zeros_fast(10**16, 10**16 + 40)
+    assert win.t0 == 1941393531395158.0
+    assert u[17] == pytest.approx(0.592121501419, abs=1e-10)
+
 def test_rosser_violation_near_the_trillionth_zero():
     n = 10**12 + 13_440
     win, u = zeros_fast(n, n + 30)
