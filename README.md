@@ -801,8 +801,9 @@ and `rz_spacing(s, t)` implement it. β is 1.243 at 10⁶ and 1.088 at 10¹⁶.
 To test it I measured spacings at five heights, all with `bogomolny.measure`. The 10¹⁶
 run is new: `zeros_fast` has to sum 17.6 million terms there, and 10⁷ zeros took 602 s on
 12 workers (1.5 GB each). Before trusting it I compared Z near two zeros at n = 10¹⁶
-with mpmath's `siegelz` (8 digits, about a minute per value), and a zero near n = 10¹⁴
-agrees with mpmath's `findroot` on `siegelz` to 1.6·10⁻¹³. χ² over the 150 bins of width
+with mpmath's `siegelz` (8 digits, about a minute per value), and ran mpmath's
+`findroot` on `siegelz` at 30 digits from one zero near n = 10¹⁴ and one near 10¹⁶: they
+agree with `zeros_fast` to 1.6·10⁻¹³ and 1.3·10⁻¹⁴, and both are now tests. χ² over the 150 bins of width
 0.02 on 0 < s < 3:
 
 | zeros from | count | N_eff | β | GUE | CUE to 1/N² | rescaled kernel |
@@ -841,6 +842,24 @@ about 0.0005):
 
 The dotted leading-order line 4Λ⟨sin²πu⟩/L² only meets the curve near 10¹⁶; below that
 the L⁻³ term pulls it down by a factor of 2.5 at 10⁶.
+
+The number variance saturates later as t grows, as Berry predicted: the scale is the
+shortest prime period L/log 2, 17 mean spacings at 10⁶ and 48 at 10¹⁶. Σ²(ℓ) from the
+same runs, against the Bogomolny-Keating integral (standard errors 1e-4 or less except
+at 10⁶, where they reach 0.0025 at ℓ = 32):
+
+| zeros from | Σ²(4) | Σ²(8) | Σ²(16) | Σ²(32) | prediction at ℓ = 16 / 32 |
+|---|---|---|---|---|---|
+| n = 10⁶ | 0.4284 | 0.4344 | 0.3746 | 0.3425 | 0.3749 / 0.3399 |
+| n = 10⁹ | 0.4436 | 0.4790 | 0.4552 | 0.4061 | 0.4553 / 0.4062 |
+| n = 10¹² | 0.4534 | 0.4988 | 0.5061 | 0.4456 | 0.5061 / 0.4456 |
+| n = 10¹⁴ | 0.4583 | 0.5058 | 0.5290 | 0.4663 | 0.5292 / 0.4663 |
+| n = 10¹⁶ | 0.4624 | 0.5112 | 0.5431 | 0.5083 | 0.5431 / 0.5083 |
+| GUE | 0.4863 | 0.5567 | 0.6269 | 0.6972 | |
+
+From 10⁹ up every one of the seven window lengths (0.5 to 32) is within 2·10⁻⁴ of the
+prediction. At 10⁶ the largest gaps are 7·10⁻⁴ at ℓ = 8 and 0.0026 at ℓ = 32, each about
+one standard error.
 
 ### The explicit formula
 
