@@ -712,7 +712,6 @@ def test_plot_kernel_spacing(tmp_path):
     from zeta_explorer.plot import plot_kernel_spacing
 
     s = np.linspace(0.04, 2.96, 38)
-    u = np.linspace(0.05, 2.95, 30)
     panel = {
         "title": "test", "zeros": 1000, "s": s, "residual": 0 * s, "err": 0 * s + 1e-2,
         "sg": s, "bblm": 0 * s, "bfm": 0 * s, "beta": 1.1, "n_eff": 5.6,
@@ -721,8 +720,12 @@ def test_plot_kernel_spacing(tmp_path):
         "n_eff": [2.8, 5.6], "labels": ["10⁶", "10¹²"],
         "series": {"GUE": [60, 26], "CUE": [170, 16], "kernel": [11, 1.8]},
     }
-    pair = {"u": u, "scaled": 0 * u, "x": u, "bk": 0 * u, "label": "n = 10⁶"}
-    fig = plot_kernel_spacing([panel, panel], chi2, [pair, pair])
+    L = np.linspace(10, 40, 20)
+    shrink = {
+        "L": L, "leading": 3 / L**2, "bk": 3.1 / L**2, "L_data": [12.0, 26.0],
+        "data": [0.02, 0.005], "err": [1e-3, 1e-3],
+    }
+    fig = plot_kernel_spacing([panel, panel], chi2, shrink)
     fig.savefig(tmp_path / "kernel.png")
     assert len(fig.axes) == 4
     assert fig.axes[2].get_yscale() == "log"
