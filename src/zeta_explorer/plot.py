@@ -2906,7 +2906,7 @@ def plot_bogomolny(panels: list[dict], ells: ArrayLike, gue: ArrayLike) -> Figur
     return fig
 
 
-def plot_kernel_spacing(spacing: list[dict], chi2: dict, pairs: list[dict]) -> Figure:
+def plot_kernel_spacing(spacing: list[dict], chi2: dict, shrink: dict) -> Figure:
     import matplotlib.pyplot as plt
 
     fig, axes = plt.subplots(2, 2, figsize=(12, 9), facecolor=SURFACE)
@@ -2915,14 +2915,14 @@ def plot_kernel_spacing(spacing: list[dict], chi2: dict, pairs: list[dict]) -> F
         ax.errorbar(p["s"], p["residual"], yerr=p["err"], fmt="o", color=INK, markersize=2.2,
                     elinewidth=0.7, ecolor=INK_SECONDARY, label=f"{p['zeros']:,} zeros")
         ax.plot(p["sg"], p["bblm"], color=SERIES, linewidth=1.6, linestyle="--",
-                label="CUE correction (Bogomolny et al.)")
+                label="CUE to order 1/N² (Bogomolny et al.)")
         ax.plot(p["sg"], p["bfm"], color=ACCENT, linewidth=1.8,
                 label=f"rescaled kernel, β = {p['beta']:.3f}")
         ax.set_xlim(0, 3)
         ax.set_xlabel("spacing s (mean spacings)", color=INK)
         ax.set_title(f"{p['title']}, N_eff = {p['n_eff']:.2f}", color=INK, fontsize=11,
                      loc="left")
-        ax.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="lower left")
+        ax.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="upper right")
     axes[0, 0].set_ylabel("N_eff² (p(s) − p_GUE(s))", color=INK)
 
     ax = axes[1, 0]
@@ -2942,15 +2942,24 @@ def plot_kernel_spacing(spacing: list[dict], chi2: dict, pairs: list[dict]) -> F
     ax.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="upper right")
 
     ax = axes[1, 1]
-    for p, color in zip(pairs, ORDINAL[-len(pairs):], strict=True):
-        ax.plot(p["u"], p["scaled"], "o", color=color, markersize=2.6)
-        ax.plot(p["x"], p["bk"], color=color, linewidth=1.4, label=p["label"])
-    ax.set_xlim(0, pairs[0]["x"][-1])
-    ax.set_xlabel("u (mean spacings)", color=INK)
-    ax.set_ylabel("log²(t/2π) (R₂(u) − 1 + (sin πu / πu)²)", color=INK)
-    ax.set_title("Pair correlation residual times log²(t/2π)", color=INK, fontsize=11,
+    ax.plot(shrink["L"], shrink["leading"], color=INK_SECONDARY, linewidth=1.2, linestyle=":",
+            label="leading order, 4Λ⟨sin² πu⟩ / log²(t/2π)")
+    ax.plot(shrink["L"], shrink["bk"], color=ACCENT, linewidth=1.8, label="Bogomolny-Keating")
+    ax.errorbar(shrink["L_data"], shrink["data"], yerr=shrink["err"], fmt="o", color=INK,
+                markersize=4, elinewidth=0.9, label="zeros")
+    for x, y, lab in zip(shrink["L_data"], shrink["data"], chi2["labels"], strict=True):
+        ax.annotate(lab, (x, y), textcoords="offset points", xytext=(6, 4), fontsize=8.5,
+                    color=INK_SECONDARY)
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xticks([10, 15, 20, 30, 40], ["10", "15", "20", "30", "40"])
+    ax.set_yticks([0.003, 0.005, 0.01, 0.02, 0.04], ["0.003", "0.005", "0.01", "0.02", "0.04"])
+    ax.minorticks_off()
+    ax.set_xlabel("log(t/2π)", color=INK)
+    ax.set_ylabel("−⟨R₂(u) − 1 + (sin πu / πu)²⟩ over 0.3 < u < 0.9", color=INK)
+    ax.set_title("The pair correlation correction shrinks like 1/log²", color=INK, fontsize=11,
                  loc="left")
-    ax.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="lower right")
+    ax.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="upper right")
     for ax in axes.ravel():
         ax.set_facecolor(SURFACE)
         _style(ax)
