@@ -2853,3 +2853,54 @@ def plot_prime_levels(
     axes[0].legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="lower right")
     fig.tight_layout()
     return fig
+
+
+def plot_bogomolny(panels: list[dict], ells: ArrayLike, gue: ArrayLike) -> Figure:
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(2, 2, figsize=(12, 9), facecolor=SURFACE)
+    for ax, p in zip(axes[0], panels, strict=True):
+        ax.axhline(0, color=SERIES, linewidth=1.6, label="Montgomery")
+        ax.errorbar(p["u"], p["residual"], yerr=p["err"], fmt="o", color=INK, markersize=2.2,
+                    elinewidth=0.7, ecolor=INK_SECONDARY, label=f"{p['zeros']:,} zeros")
+        ax.plot(p["x"], p["bk"], color=ACCENT, linewidth=1.8, label="Bogomolny-Keating")
+        ax.set_xlim(0, p["x"][-1])
+        ax.set_xlabel("u (mean spacings)", color=INK)
+        ax.set_title(p["title"], color=INK, fontsize=11, loc="left")
+        ax.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="lower right")
+    axes[0, 0].set_ylabel("R₂(u) − (1 − (sin πu / πu)²)", color=INK)
+
+    gaps, s2 = axes[1]
+    gaps.axhline(0, color=SERIES, linewidth=1.6, label="GUE")
+    for p, marker in zip(panels, ("o", "s"), strict=True):
+        gaps.errorbar(p["s"], p["gap_residual"], yerr=p["gap_err"], fmt=marker, color=INK,
+                      markersize=2.6, elinewidth=0.7, ecolor=INK_SECONDARY,
+                      markerfacecolor=INK if marker == "o" else "none", label=p["short"])
+        gaps.plot(p["sg"], p["cue"], color=ACCENT, linewidth=1.6,
+                  linestyle="-" if marker == "o" else "--",
+                  label=f"CUE to order 1/N², N_eff = {p['n_eff']:.2f}")
+    gaps.set_xlim(0, 3)
+    gaps.set_xlabel("spacing s (mean spacings)", color=INK)
+    gaps.set_ylabel("p(s) − p_GUE(s)", color=INK)
+    gaps.set_title("Nearest-neighbour spacings against GUE", color=INK, fontsize=11, loc="left")
+    gaps.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="upper right")
+
+    ells = np.asarray(ells, dtype=float)
+    s2.plot(ells, gue, color=SERIES, linewidth=1.6, label="GUE")
+    for p, marker in zip(panels, ("o", "s"), strict=True):
+        s2.plot(ells, p["s2_pred"], color=ACCENT, linewidth=1.3,
+                linestyle="-" if marker == "o" else "--")
+        s2.errorbar(ells, p["s2"], yerr=p["s2_err"], fmt=marker, color=INK, markersize=3.4,
+                    elinewidth=0.8, markerfacecolor=INK if marker == "o" else "none",
+                    label=p["short"])
+    s2.plot([], [], color=ACCENT, linewidth=1.3, label="Bogomolny-Keating")
+    s2.set_xscale("log")
+    s2.set_xlabel("window length ℓ (mean spacings)", color=INK)
+    s2.set_ylabel("number variance Σ²(ℓ)", color=INK)
+    s2.set_title("Saturation of the number variance", color=INK, fontsize=11, loc="left")
+    s2.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="upper left")
+    for ax in axes.ravel():
+        ax.set_facecolor(SURFACE)
+        _style(ax)
+    fig.tight_layout()
+    return fig
