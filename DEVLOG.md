@@ -3022,3 +3022,68 @@ Checks (22 new tests in test_bogomolny, test_site extended):
 Next: the 1/N_eff³ and 1/N_eff⁴ terms of the spacing (or the spacing straight from the
 Bogomolny-Keating R₂ through the n-level correlations), so the 10⁶ data are explained
 too; zeros near 10¹⁶ with the band-limited evaluator to watch the correction shrink.
+
+## 2026-12-05: A kernel for the zeros, and zeros near 10^16
+
+Built:
+
+- `bogomolny.q_const()`, Q = Σ log³p/(p − 1)², and `kappa()` = Q/(√3 Λ^(3/2)), the
+  coefficient of the N⁻³ term in the Bogomolny-Keating pair correlation.
+- `rz_beta(t)` = 1 + κ/N_eff, the stretch Bornemann, Forrester and Mays (arXiv:1608.04638,
+  section 4.3) put inside the leading correction of the sine kernel:
+  K = sinc(x) + πx sin(πβx)/(6N²).
+- `kernel_gap(s, k)`, a Fredholm determinant on [0, s] for any difference kernel, now
+  shared by `cue_gap`. `rz_gap_slope(s, beta)` is the derivative of the gap probability
+  along the correction, −det(I − K) tr((I − K)⁻¹L), on the same Gauss-Legendre grid.
+- `spacing_correction(s, beta=1.0)` is the second s-derivative of a Chebyshev interpolant
+  of that slope. At β = 1 it is the CUE 1/N² term and replaces yesterday's Richardson
+  extrapolation (they agree to 6e-6). `rz_spacing(s, t)` = p_GUE + r_β/N².
+- `plot_kernel_spacing` and docs/kernel.png. The web page's statistics section has a new
+  chart of the spacing residual against both corrections, computed by `site.py`.
+- Two tests pin zeros near n = 10¹⁴ and n = 10¹⁶ to mpmath's `findroot` on `siegelz`.
+
+Design notes:
+
+- I derived the N⁻³ term instead of copying it. Writing the kernel as
+  sinc + L/N² + M/N³, R₂ = 1 − K² gets −2 sinc·M/N³, and with M from the β-stretch,
+  M = κπ²x² cos(πx)/6, that is −κπ s sin(2πs)/(6N³). Fitting that shape to
+  (r2 − CUE expansion)·N³ at t = 10⁵⁰ ... 10³⁰⁰ and Richardson-extrapolating in 1/N gives
+  κ = 0.67747; the closed form is 0.67758. In terms of L = log(t/2π) the stretch is
+  β = 1 + 2Q/(ΛL).
+- The first-order derivative of the determinant is exact, so no finite difference in ε.
+  The only numerical derivative left is the double s-derivative of a degree-70 Chebyshev
+  interpolant, same as the GUE and CUE spacings.
+- The next order does not exist as a kernel. At s = 1 sinc vanishes, so any symmetric
+  kernel gives 1 − R₂(1) = K(1)² ≥ 0, with K(1) = O(N⁻³). The exact R₂ has
+  (R₂(1) − 1)N⁴ = 3.20 at t = 10²⁰⁰ and 10³⁰⁰: the zeros over-populate distance one. That
+  is a test now. The O(N⁻⁴) spacing needs the three-point function.
+- Full Fredholm determinant of the stretched kernel versus its first-order expansion:
+  χ² 1735 against 1755 at 10⁶, identical at 10¹⁶. I kept only the expansion, which is
+  what the theory claims.
+- `zeros_fast` reaches 10¹⁶ unchanged. A window there sums 17.6 million terms; 20,000
+  zeros take 39 s single-threaded and a 200,000-zero block peaks at 1.5 GB, so 12 workers
+  fit in memory. 10²⁰ would need 1.5·10⁹ terms per window, which this numpy design
+  cannot hold.
+
+Checks (10 new tests in test_bogomolny, test_multieval and test_plot; test_site extended):
+
+- Q from the primes below 10⁶ plus the integral tail is 2.3158464, as Bornemann,
+  Forrester and Mays quote. κ from the exact `r2` within 1e-3 of the closed form.
+- `rz_gap_slope` against a central difference in ε to 1e-6 relative.
+  CUE(N) − GUE − r₁/N² scales as 0.55/N⁴ at N = 20 and 40. The stretched correction
+  starts as −β(π²/3)s², integrates to zero and has zero first moment.
+- mpmath: Z near two zeros at n = 10¹⁶ to 8 digits; zeros near 10¹⁴ and 10¹⁶ to
+  1.6·10⁻¹³ and 1.3·10⁻¹⁴.
+- Production, 150 spacing bins on s < 3, χ² for GUE / CUE to 1/N² / rescaled kernel:
+  10⁶ (2.0M zeros, N_eff 2.79): 9020 / 26135 / 1755; 10⁹ (4.0M, 4.12): 5033 / 5471 / 476;
+  10¹² (10M, 5.63): 3941 / 2375 / 264; 10¹⁴ (4.0M, 6.65): 1183 / 562 / 210;
+  10¹⁶ (10M, 7.68): 1481 / 502 / 155.
+- Pair correlation, mean residual on 0.3 < u < 0.9, data / Bogomolny-Keating:
+  −0.01266 / −0.01219 at 10⁶ down to −0.00329 / −0.00337 at 10¹⁶.
+- Number variance at ℓ = 0.5 ... 32: within 2e-4 of the Bogomolny-Keating integral at
+  every height from 10⁹ up. The peak moves out with height: Σ² tops out at 0.435 near
+  ℓ = 8 at 10⁶ and is still 0.543 at ℓ = 16 at 10¹⁶ (GUE 0.627).
+
+Next: the three-point function from the ratios conjecture and the spacing law to
+O(N⁻⁴) through the inclusion-exclusion series; zeros near 10²⁰ need a main sum that is
+not held in memory at once.
