@@ -2954,3 +2954,71 @@ Checks (new tests: 16 in test_hurwitz, 33 in test_zubrilina, 1 in test_plot):
 
 Next: harmonic weights at weight 2 and 4 in the level aspect, where the Kloosterman sum
 needs smoothing; a segmented class number lookup for levels near 10⁴.
+
+## 2026-12-04: The Bogomolny-Keating pair correlation at height 10^12
+
+Built:
+
+- `bogomolny.py`. `r2(u, t)` is the pair correlation at height t from Bogomolny and
+  Keating (1996), in the form Conrey and Snaith derive from the ratios conjecture
+  (arXiv:math/0509480, Theorem 4.2): (ζ'/ζ)'(1 + ir), |ζ(1 + ir)|², and the Euler products
+  A(ir) and B(ir) over the primes below 10⁶. `lam()` is the constant Λ of Bogomolny,
+  Bohigas, Leboeuf and Monastra, `n_eff(t)` their effective matrix size L/√(12Λ).
+- `measure(n0, count)`: blocks of zeros from `zeros_fast` in a process pool, pooled into
+  the pair-correlation histogram, the spacing histogram and the number variance, with
+  standard errors from the scatter between blocks.
+- `number_variance` integrates any R₂ on a grid; `gue_number_variance` is the closed form.
+- `cue_spacing(s, N)` (Fredholm determinant of the CUE kernel) and `spacing_correction`,
+  the 1/N² term of CUE against GUE by Richardson extrapolation from N = 40 and 80.
+- `plot_bogomolny` and docs/bogomolny.png. The web page's statistics section now draws the
+  Bogomolny-Keating curve on the pair correlation and a new chart of the residual from
+  2,000,000 zeros with error bars; `site.py` computes it (62 s for the whole build).
+
+Design notes:
+
+- Every piece of R₂ near u = 0 is huge: the ζ terms are ±1/r² and the e^(−irL) term
+  cancels them to leave something of order u². The first version lost 5% at
+  u = 3·10⁻⁴, L = 460. Two fixes: subtract the poles in mpmath before rounding, and write
+  e^(−irL)A(ir) − 1 as expm1(log A − irL). That still left the error, and the cause was
+  numpy's complex `log1p`, which is log(1 + z) and has no small-z care; log A was off by
+  5e-6 relative. A three-line log1p (half log1p of 2Re z + |z|² plus an atan2) fixed it.
+- The constant-term identity that makes R₂(0) = 0 is d₀ + s₀ = A₂ + B(0), where
+  A(α) = 1 + A₂α² + ...: the ζ parts give −0.18755 and +0.18755, and A₂ = −B(0) since
+  log A starts at −α² Σ log²p/(p − 1)². The u² coefficient then comes out as
+  (π²/3)(1 − 12(s₀ + B(0))/L² + ...), so Λ = γ₀² + 2γ₁ + Σ log²p/(p − 1)² = 1.573136.
+  There is also a −24A₃/L³ term, which is why the curvature only reaches Λ within a few
+  percent at L ~ 100 and needs L ~ 700 for 1%.
+- My first closed form for the GUE number variance was off by exactly cos(2πℓ)/π²;
+  integrating Montgomery's curve numerically caught it.
+- CUE at N_eff = 2.78 is not usable as a full ensemble: its kernel has period N, so the
+  gap probability is only meaningful for s < N, and the full CUE overshoots the zeros
+  badly. The claim is only to order 1/N², so the plotted prediction is
+  p_GUE + q(s)/N_eff² with q extracted at large N. q matches N²(p_N − p_GUE) to 0.006
+  at N = 10 and 0.0015 at N = 20, and integrates to 0 with zero first moment.
+- The prediction grid is the slow part: three mpmath ζ derivatives per point at 30 digits.
+  The 3,100 points for the 10¹² prediction took 33 s.
+
+Checks (22 new tests in test_bogomolny, test_site extended):
+
+- `r2` against an independent 40-digit mpmath evaluation of Conrey and Snaith's own
+  product (1 − p^(−1−α))(1 − 2/p + p^(−1−α))/(1 − 1/p)²: 1e-7 relative at L = 20 and
+  460, u from 3·10⁻⁴ to 1.8.
+- R₂(0) = 0 at t = 10⁶, 10¹², 10¹⁰⁰; Λ = 1.57314; the curvature at t = 10³⁰⁰ gives Λ to
+  1%; `r2` → Montgomery to 1e-3 at t = 10³⁰⁰.
+- CUE with N = 2 against the exact spacing law sin²(πs/2): 7e-11. N = 400 against GUE:
+  3e-6. Unit mass and unit mean at N_eff(10¹²).
+- Production: 9,999,971 zeros from n = 10¹² in 248 s and 1,999,992 from n = 10⁶ in 44 s
+  on 15 workers. χ² over 150 bins of the pair correlation: 1335 against Montgomery and
+  167 against Bogomolny-Keating at 10¹²; 3294 and 164 at 10⁶. Mean residual on
+  0.3 < u < 0.9: −0.0056 measured, −0.0056 predicted at 10¹²; −0.0127 and −0.0122 at 10⁶.
+- Number variance at 19 window lengths up to 48: the Bogomolny-Keating integral matches
+  the 10¹² data to 2e-4 everywhere (0.5122 vs 0.5120 at ℓ = 12, 0.4251 vs 0.4250 at
+  ℓ = 40, GUE 0.720). At 10⁶ it follows the swing 0.476 → 0.343 between ℓ = 28 and 32.
+- Spacings: χ² over 150 bins on s < 3 is 3941 for GUE and 2375 with the 1/N_eff²
+  correction at 10¹². At 10⁶ (N_eff = 2.78) the correction makes it worse, 22426
+  against 7429: the expansion overshoots and puts the peak at s = 1.2 where the data
+  peak at 1.0.
+
+Next: the 1/N_eff³ and 1/N_eff⁴ terms of the spacing (or the spacing straight from the
+Bogomolny-Keating R₂ through the n-level correlations), so the 10⁶ data are explained
+too; zeros near 10¹⁶ with the band-limited evaluator to watch the correction shrink.
