@@ -46,6 +46,11 @@ def test_spacing_data_is_normalized():
     assert len(d["pair"]["bk"]) == len(res["bk"]) == len(res["uu"])
     chi2 = np.sum((np.array(res["r"]) / np.array(res["err"])) ** 2)
     assert 10 < chi2 < 200
+    g = d["gaps"]
+    assert len(g["s"]) == len(g["r"]) == len(g["err"])
+    assert len(g["sg"]) == len(g["cue"]) == len(g["kernel"])
+    assert g["beta"] == pytest.approx(1 + 0.6776 / g["n_eff"], rel=1e-3)
+    assert max(g["s"]) < 3
 
 
 def test_build_writes_json(tmp_path):

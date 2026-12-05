@@ -51,6 +51,11 @@ def spacing_data(
     t = float(m["t"].mean())
     mont = montgomery(uu)
     pred = bk.r2(uu, t)
+    N, beta = bk.n_eff(t), bk.rz_beta(t)
+    mids = (m["gap_edges"][1:] + m["gap_edges"][:-1]) / 2
+    keep = mids < 3
+    sg = np.linspace(0, 3, 121)
+    gap_res = m["gap_density"] - bk.bin_average(m["gap_edges"], gue_spacing)
     return {
         "n0": n0,
         "count": len(u),
@@ -78,6 +83,16 @@ def spacing_data(
             "err": m["err"].round(6).tolist(),
             "uu": uu.round(6).tolist(),
             "bk": (pred - mont).round(6).tolist(),
+        },
+        "gaps": {
+            "n_eff": round(N, 4),
+            "beta": round(beta, 4),
+            "s": mids[keep].round(6).tolist(),
+            "r": gap_res[keep].round(6).tolist(),
+            "err": m["gap_err"][keep].round(6).tolist(),
+            "sg": sg.round(6).tolist(),
+            "cue": (bk.spacing_correction(sg) / N**2).round(6).tolist(),
+            "kernel": (bk.spacing_correction(sg, beta) / N**2).round(6).tolist(),
         },
     }
 
