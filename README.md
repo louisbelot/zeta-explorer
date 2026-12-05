@@ -701,6 +701,77 @@ t to unitary matrices of effective size log(t/2π)/√(12Λ), where Λ ≈ 1.573
 only about 3 at t = 5·10⁶. It decays like 1/log² t, so it is still visible in
 Odlyzko's data near zero number 10²³.
 
+### The Bogomolny-Keating correction
+
+![Pair correlation, spacings and number variance of 10 million zeros from n = 10¹² and 2 million from n = 10⁶](docs/bogomolny.png)
+
+The dip in the table above is not noise. At a finite height the primes leave a mark on
+the pair correlation of size 1/log²(t/2π). Bogomolny and Keating (1996) derived it from
+the Hardy-Littlewood conjecture on prime pairs, and Conrey and Snaith (2007, Theorem 4.2)
+got the same formula from the ratios conjecture. With L = log(t/2π) and r = 2πu/L, the
+density of pairs at distance u mean spacings is
+
+    R₂(u) = 1 + (2/L²) Re[ (ζ'/ζ)'(1 + ir) + e^(−irL) |ζ(1 + ir)|² A(ir) − B(ir) ]
+
+    A(ir) = Π_p (1 − (1 − p^(−ir))² / (p − 1)²)
+    B(ir) = Σ_p (log p / (p^(1+ir) − 1))²
+
+The first two terms carry 1/r² poles that cancel, and as L → ∞ what is left is
+Montgomery's 1 − (sin πu/πu)². `bogomolny.r2(u, t)` evaluates it: ζ and its first two
+derivatives at 1 + ir in mpmath with the poles subtracted before rounding to doubles,
+the Euler products over the primes below 10⁶ in numpy, and e^(−irL)A(ir) − 1 through an
+expm1 of log A − irL. Near u = 0 the naive version loses everything. numpy's complex
+`log1p` is log(1 + z) underneath, so log A came out with a relative error of 5e-6 and
+R₂(3·10⁻⁴) was wrong by 5% at L = 460; a hand-written log1p fixed it. The result
+agrees with a 40-digit mpmath evaluation of Conrey and Snaith's own product form to
+1e-7 at L = 20 and 460, from u = 3·10⁻⁴ to 1.8.
+
+Two checks come from the literature. R₂(u) → 0 at u = 0 for every L, which needs the
+constant terms of the four pieces to cancel exactly (they do: −0.18755 + 0.18755 for
+the ζ parts, A''(0)/2 = −B(0) for the products). And the u² coefficient is
+(π²/3)(1 − 12Λ/L² + O(L⁻³)) with Λ = γ₀² + 2γ₁ + Σ_p log²p/(p − 1)². `bogomolny.lam()`
+gives 1.573136, the Λ = 1.57314 of Bogomolny, Bohigas, Leboeuf and Monastra (2006),
+and the curvature of `r2` at t = 10³⁰⁰ reproduces it to 1%.
+
+`bogomolny.measure(n0, count)` splits the range into blocks, finds the zeros of each
+block with `zeros_fast` in a process pool, and returns the pooled pair-correlation
+histogram, the spacing histogram and the number variance, with standard errors from
+the scatter between blocks. 10⁷ zeros from n = 10¹² took 248 s on 15 workers, 2·10⁶
+from n = 10⁶ took 44 s. Against the 150 bins of width 0.02 on 0 ≤ u ≤ 3:
+
+| zeros | χ² against Montgomery | χ² against Bogomolny-Keating | R₂ − Montgomery on 0.3 < u < 0.9, data / prediction |
+|---|---|---|---|
+| 9,999,971 from n = 10¹² | 1335 | 167 | −0.0056 / −0.0056 |
+| 1,999,992 from n = 10⁶ | 3294 | 164 | −0.0127 / −0.0122 |
+
+The top panels bin by five. Montgomery's curve is off by up to 0.01 at 10¹² and 0.033
+at 10⁶, and the prediction follows every wiggle. The period-1 oscillation is the
+factor e^(−irL), and its envelope comes from |ζ(1 + ir)|²A(ir), where each prime p
+contributes a period of L/log p in u. For n = 10⁶ the zeros
+run from t = 6.3·10⁵ to 1.6·10⁶, so the prediction is averaged over five heights.
+
+The number variance Σ²(ℓ), the variance of the count of zeros in a window of ℓ mean
+spacings, is the second integral of R₂: Σ²(ℓ) = ℓ − 2∫₀^ℓ (ℓ − u)(1 − R₂(u)) du. For
+GUE it grows like log ℓ/π² forever (`gue_number_variance`, the closed form with Si and
+Ci; integrating Montgomery's curve with `number_variance` reproduces it to 1e-6). The
+zeros cannot do that. Berry (1988) showed the log growth stops on the scale of the
+shortest prime period, L/log 2 mean spacings, which is 37 at 10¹². The data level off
+at 0.512 near ℓ = 12 and then fall to 0.425 at ℓ = 40, where GUE says 0.720.
+Integrating the Bogomolny-Keating R₂ out to u = 50 matches all 19 window lengths to
+2e-4 at 10¹², and at 10⁶ it follows the swing from 0.476 at ℓ = 28 down to 0.343 at
+ℓ = 32.
+
+The spacing distribution is not a function of R₂ alone, so Bogomolny, Bohigas, Leboeuf
+and Monastra matched the zeros to unitary matrices instead: to order 1/N², the zeros
+at height t look like CUE matrices of size N_eff = L/√(12Λ), which is 5.63 at 10¹².
+`cue_spacing(s, N)` is the CUE gap probability as a Fredholm determinant of the kernel
+sin πx/(N sin(πx/N)), the same Bornemann quadrature as the GUE case; for N = 2 it
+matches the exact law sin²(πs/2) to 1e-10. `spacing_correction` extracts the 1/N²
+term by Richardson extrapolation from N = 40 and 80. At 10¹² it brings χ² over 150
+spacing bins from 3941 (GUE) to 2375 and has the right shape. At 10⁶, where N_eff is
+2.8, the expansion overshoots and puts the peak at s = 1.2 instead of 1.0 (χ² 22426
+against 7429 for plain GUE), so this correction needs heights where N_eff is well above 3.
+
 ### The explicit formula
 
 ![pi(x) and psi(x) rebuilt from 10, 100 and 1000 zeros](docs/explicit.png)
@@ -4561,8 +4632,11 @@ with 2γ to 1e-7, and the complex pair at t = −0.07 (1128.71721 ± 0.13140i) t
 
 `python -m zeta_explorer.site` writes the three data files: the trimmed
 Riemann-Siegel coefficients, the first 10,000 zeros, and the spacing histogram and
-pair correlation of 40,000 zeros from n = 10¹² (computed with `zeros_fast`, 13 s
-for all three). A test checks that the committed coefficients and the first 200
+pair correlation of 40,000 zeros from n = 10¹² (computed with `zeros_fast`), plus
+the pair correlation of 2,000,000 zeros from the same place minus Montgomery's curve,
+next to the Bogomolny-Keating correction (62 s for all three on 16 cores). Over the
+page's 50 bins that residual has χ² 324 against zero and 46 against the prediction.
+A test checks that the committed coefficients and the first 200
 zeros still match what the code produces.
 
 The JavaScript has its own tests under `web/test`, run with `node --test`. They
