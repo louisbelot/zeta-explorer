@@ -6,7 +6,7 @@ import pytest
 
 from zeta_explorer import bogomolny as bk
 from zeta_explorer.explicit import primes
-from zeta_explorer.spacing import montgomery
+from zeta_explorer.spacing import gue_spacing, montgomery
 
 
 def reference(x, L, P):
@@ -70,3 +70,37 @@ def test_number_variance_gue():
     ell = np.array([0.3, 1, 2.5, 7, 20])
     got = bk.number_variance(ell, x, montgomery(x))
     assert got == pytest.approx(bk.gue_number_variance(ell), abs=1e-6)
+
+
+def test_cue_two_is_exact():
+    s = np.linspace(0.05, 1.95, 12)
+    exact = np.sin(np.pi * s / 2) ** 2
+    assert bk.cue_spacing(s, 2.0, s_max=1.999) == pytest.approx(exact, abs=1e-9)
+
+
+def test_cue_tends_to_gue():
+    s = np.linspace(0, 3.5, 15)
+    assert np.max(np.abs(bk.cue_spacing(s, 400.0) - gue_spacing(s))) < 1e-5
+
+
+def test_cue_spacing_normalized():
+    s = np.linspace(0, 4, 4001)
+    p = bk.cue_spacing(s, bk.n_eff(1e12))
+    assert np.trapezoid(p, s) == pytest.approx(1, abs=1e-6)
+    assert np.trapezoid(s * p, s) == pytest.approx(1, abs=1e-6)
+
+
+def test_spacing_correction():
+    s = np.array([0.05, 0.1])
+    assert bk.spacing_correction(s) == pytest.approx(-(np.pi**2) / 3 * s**2, abs=2e-3)
+    x = np.linspace(0, 4, 4001)
+    q = bk.spacing_correction(x)
+    assert abs(np.trapezoid(q, x)) < 1e-4
+    assert abs(np.trapezoid(x * q, x)) < 1e-4
+    p10 = bk.cue_spacing(x, 10.0)
+    assert np.max(np.abs(gue_spacing(x) + q / 100 - p10)) < 5e-4
+
+
+def test_n_eff():
+    L = math.log(5e6 / (2 * math.pi))
+    assert bk.n_eff(5e6) == pytest.approx(L / math.sqrt(12 * 1.57314), rel=1e-5)

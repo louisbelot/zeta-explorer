@@ -5,9 +5,11 @@ import math
 
 import mpmath
 import numpy as np
+from numpy.polynomial import Chebyshev
 from numpy.typing import ArrayLike
 
 from zeta_explorer.explicit import primes
+from zeta_explorer.spacing import gue_spacing
 
 TWO_PI = 2 * math.pi
 
@@ -102,3 +104,38 @@ def gue_number_variance(ell: ArrayLike) -> np.ndarray:
     si = np.array([float(mpmath.si(v)) for v in u.ravel()]).reshape(u.shape)
     log_part = np.log(u) + np.euler_gamma + 1 - np.cos(u) - ci
     return log_part / math.pi**2 + ell * (1 - 2 * si / math.pi)
+
+
+def n_eff(t: float, P: int = 10**6) -> float:
+    return math.log(t / TWO_PI) / math.sqrt(12 * lam(P))
+
+
+def cue_gap(s: float, N: float, m: int = 40) -> float:
+    if s <= 0:
+        return 1.0
+    x, w = np.polynomial.legendre.leggauss(m)
+    x = s * (x + 1) / 2
+    w = np.sqrt(s * w / 2)
+    d = x[:, None] - x[None, :]
+    with np.errstate(invalid="ignore"):
+        K = np.where(d == 0, 1.0, np.sin(math.pi * d) / (N * np.sin(math.pi * d / N)))
+    return float(np.linalg.det(np.eye(m) - w[:, None] * K * w[None, :]))
+
+
+@functools.cache
+def _cue_interpolant(N: float, s_max: float = 4.0, deg: int = 70) -> Chebyshev:
+    return Chebyshev.interpolate(np.vectorize(lambda s: cue_gap(s, N)), deg, domain=[0, s_max])
+
+
+def cue_spacing(s: ArrayLike, N: float, s_max: float | None = None) -> np.ndarray:
+    s = np.asarray(s, dtype=float)
+    s_max = min(4.0, 0.9 * N) if s_max is None else s_max
+    p = _cue_interpolant(float(N), s_max).deriv(2)(np.clip(s, 0, s_max))
+    return np.where(s < s_max, p, 0.0)
+
+
+def spacing_correction(s: ArrayLike) -> np.ndarray:
+    s = np.asarray(s, dtype=float)
+    p = gue_spacing(s)
+    q40, q80 = (N**2 * (cue_spacing(s, N) - p) for N in (40.0, 80.0))
+    return (4 * q80 - q40) / 3
