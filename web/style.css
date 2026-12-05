@@ -231,6 +231,10 @@ figcaption {
   border-top: 2px dashed var(--ink-2);
 }
 
+.key.accent::before {
+  border-top-color: var(--accent);
+}
+
 .key.dotted::before {
   border-top: 2px dotted var(--ink-2);
 }

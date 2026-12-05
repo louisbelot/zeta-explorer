@@ -278,9 +278,23 @@
     </figure>
     <figure>
       <div class="plot small"><canvas id="pair-plot"></canvas></div>
-      <figcaption>Pair correlation against Montgomery's 1 − (sin πu / πu)².</figcaption>
+      <figcaption>Pair correlation against <span class="key series">Montgomery's 1 − (sin πu / πu)²</span>
+        <span class="key accent">Bogomolny-Keating</span></figcaption>
     </figure>
   </div>
+  <p>
+    Montgomery's curve is the limit as t → ∞. At a finite height the primes leave a mark of size
+    1/log²(t/2π): Bogomolny and Keating predicted it from the Hardy-Littlewood prime pair
+    conjecture, and Conrey and Snaith derived the same formula from the ratios conjecture. It
+    needs ζ(1 + ir), (ζ′/ζ)′(1 + ir) and two Euler products over the primes. Subtracting
+    Montgomery's curve from both the data and the prediction shows the correction directly; the
+    bars are one standard error, from the scatter between 20 blocks of zeros.
+  </p>
+  <figure>
+    <div class="plot"><canvas id="residual-plot"></canvas></div>
+    <figcaption>Pair correlation minus Montgomery's curve, from the zeros after the 10<sup>12</sup>th,
+      against <span class="key accent">the Bogomolny-Keating correction</span></figcaption>
+  </figure>
 </section>
 
 <footer>

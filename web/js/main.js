@@ -71,7 +71,7 @@ const redraw = [
     ranks: $("ff-ranks"),
     readout: $("ff-readout"),
   }),
-  statsPlots($("spacing-plot"), $("pair-plot"), $("stats-intro"), spacing),
+  statsPlots($("spacing-plot"), $("pair-plot"), $("residual-plot"), $("stats-intro"), spacing),
 ]
 
 const all = () => redraw.forEach((f) => f())
