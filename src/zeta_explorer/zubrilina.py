@@ -83,7 +83,8 @@ def murmuration(k: int, levels: np.ndarray, edges: np.ndarray,
     keep = p > 2
     N, p = N[keep], p[keep]
     H = table(int(4 * (p * N).max()))
-    dims = np.array([dimension(k, int(n)) for n in N], dtype=float)
+    level, at = np.unique(N, return_inverse=True)
+    dims = np.array([dimension(k, int(n)) for n in level], dtype=float)[at]
     b = np.digitize(p / N, edges) - 1
     total = np.bincount(b, dims, len(edges) - 1)
     data = np.bincount(b, traces(k, N, p, H), len(edges) - 1) / total
