@@ -1,6 +1,6 @@
 import { Chart } from "./chart.js"
 
-export function statsPlots(spacingCanvas, pairCanvas, residualCanvas, intro, data) {
+export function statsPlots(spacingCanvas, pairCanvas, residualCanvas, gapsCanvas, intro, data) {
   const [m, e] = data.t0.toExponential(2).split("e+")
   const t0 = `${m}·10${[...e].map((c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]).join("")}`
   intro.textContent +=
@@ -10,6 +10,7 @@ export function statsPlots(spacingCanvas, pairCanvas, residualCanvas, intro, dat
   const spacing = new Chart(spacingCanvas, { l: 40, r: 10, t: 12, b: 30 })
   const pair = new Chart(pairCanvas, { l: 40, r: 10, t: 12, b: 30 })
   const residual = new Chart(residualCanvas, { l: 52, r: 10, t: 12, b: 30 })
+  const gaps = new Chart(gapsCanvas, { l: 52, r: 10, t: 12, b: 30 })
 
   return () => {
     const sp = data.spacing
@@ -46,5 +47,22 @@ export function statsPlots(spacingCanvas, pairCanvas, residualCanvas, intro, dat
       residual.line([u, u], [r - e, r + e], { color: residual.colors.muted, width: 1 })
     })
     residual.dots(rs.u, rs.r, { color: residual.colors.ink, r: 2.4 })
+
+    const gp = data.gaps
+    const glo = Math.min(...gp.r.map((r, i) => r - gp.err[i]), ...gp.cue, ...gp.kernel)
+    const ghi = Math.max(...gp.r.map((r, i) => r + gp.err[i]), ...gp.cue, ...gp.kernel)
+    const gpad = (ghi - glo) * 0.08
+    gaps.resize()
+    gaps.setView(0, gp.sg.at(-1), glo - gpad, ghi + gpad)
+    gaps.clear()
+    gaps.axes({ xLabel: "s", yLabel: "p(s) − p_GUE(s)" })
+    gaps.line([0, gp.sg.at(-1)], [0, 0], { color: gaps.colors.series, width: 2 })
+    gaps.line(gp.sg, gp.cue, { color: gaps.colors.muted, width: 1.6, dash: [6, 4] })
+    gaps.line(gp.sg, gp.kernel, { color: gaps.colors.accent, width: 2 })
+    gp.s.forEach((s, i) => {
+      const [r, e] = [gp.r[i], gp.err[i]]
+      gaps.line([s, s], [r - e, r + e], { color: gaps.colors.muted, width: 1 })
+    })
+    gaps.dots(gp.s, gp.r, { color: gaps.colors.ink, r: 2.2 })
   }
 }
