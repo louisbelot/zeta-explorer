@@ -2987,10 +2987,19 @@ def plot_deep_levels(
     left.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="lower right")
     for (label, (N, r)), color in zip(rms.items(), (SERIES, ACCENT, INK_SECONDARY), strict=False):
         right.loglog(N, r, "o-", color=color, markersize=4, linewidth=1.2, label=label)
+    from matplotlib.ticker import FixedLocator, NullLocator
+
+    right.xaxis.set_major_locator(FixedLocator([1000, 2000, 5000, 10000]))
+    right.yaxis.set_major_locator(FixedLocator([0.01, 0.02, 0.05, 0.1]))
+    for axis in (right.xaxis, right.yaxis):
+        axis.set_minor_locator(NullLocator())
+        axis.set_major_formatter("{x:g}")
+    right.set_xlim(900, 11000)
+    right.set_ylim(0.009, 0.11)
     right.set_xlabel("level N", color=INK)
     right.set_ylabel("rms error over the bins", color=INK)
     right.set_title("error against the limit", color=INK, fontsize=11, loc="left")
-    right.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY)
+    right.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="lower left")
     for ax in (left, right):
         ax.set_facecolor(SURFACE)
         _style(ax)
