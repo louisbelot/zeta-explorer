@@ -1,0 +1,84 @@
+from __future__ import annotations
+
+import functools
+import math
+
+import mpmath
+import numpy as np
+from numpy.typing import ArrayLike
+
+from zeta_explorer.explicit import primes
+
+TWO_PI = 2 * math.pi
+
+
+@functools.cache
+def _primes(P: int) -> tuple[np.ndarray, np.ndarray]:
+    p = primes(P).astype(float)
+    return p, np.log(p)
+
+
+def _log1p(z: np.ndarray) -> np.ndarray:
+    return 0.5 * np.log1p(2 * z.real + abs(z) ** 2) + 1j * np.arctan2(z.imag, 1 + z.real)
+
+
+def arithmetic(r: ArrayLike, P: int = 10**6, block: int = 64) -> tuple[np.ndarray, np.ndarray]:
+    r = np.atleast_1d(np.asarray(r, dtype=float))
+    p, lp = _primes(P)
+    logA = np.empty(len(r), dtype=complex)
+    B = np.empty(len(r), dtype=complex)
+    for i in range(0, len(r), block):
+        phi = np.outer(r[i : i + block], lp)
+        one_minus = 2 * np.sin(phi / 2) ** 2 + 1j * np.sin(phi)
+        logA[i : i + block] = _log1p(-(one_minus**2) / (p - 1) ** 2).sum(axis=1)
+        B[i : i + block] = ((lp / (p * np.exp(1j * phi) - 1)) ** 2).sum(axis=1)
+    return logA, B
+
+
+def zeta_terms(r: ArrayLike, dps: int = 30) -> tuple[np.ndarray, np.ndarray]:
+    r = np.atleast_1d(np.asarray(r, dtype=float))
+    d = np.empty(len(r))
+    s = np.empty(len(r))
+    with mpmath.workdps(dps):
+        for i, ri in enumerate(r):
+            z0, z1, z2 = (mpmath.zeta(mpmath.mpc(1, ri), 1, k) for k in range(3))
+            pole = 1 / mpmath.mpf(ri) ** 2
+            d[i] = float(mpmath.re((z2 * z0 - z1**2) / z0**2) + pole)
+            s[i] = float(abs(z0) ** 2 - pole)
+    return d, s
+
+
+def _re_expm1(z: np.ndarray) -> np.ndarray:
+    return np.expm1(z.real) * np.cos(z.imag) - 2 * np.sin(z.imag / 2) ** 2
+
+
+def r2(x: ArrayLike, t: float, P: int = 10**6) -> np.ndarray:
+    x = np.asarray(x, dtype=float)
+    L = math.log(t / TWO_PI)
+    r = TWO_PI * np.abs(x.ravel()) / L
+    out = np.zeros(len(r))
+    nz = r > 0
+    r = r[nz]
+    d, s = zeta_terms(r)
+    logA, B = arithmetic(r, P)
+    w = logA - 1j * r * L
+    F = d + s * np.exp(w).real + _re_expm1(w) / r**2 - B.real
+    out[nz] = 1 + 2 * F / L**2
+    return out.reshape(x.shape)
+
+
+def lam(P: int = 10**6) -> float:
+    s0 = zeta_terms([1e-6])[1][0]
+    return float(s0 + arithmetic([0.0], P)[1][0].real)
+
+
+def bin_average(edges: ArrayLike, f, nodes: int = 4) -> np.ndarray:
+    edges = np.asarray(edges, dtype=float)
+    g, w = np.polynomial.legendre.leggauss(nodes)
+    mid, half = (edges[1:] + edges[:-1]) / 2, np.diff(edges) / 2
+    return f(mid[:, None] + half[:, None] * g) @ w / 2
+
+
+def binned(edges: ArrayLike, ts: ArrayLike, nodes: int = 4, P: int = 10**6) -> np.ndarray:
+    ts = np.atleast_1d(ts)
+    return sum(bin_average(edges, functools.partial(r2, t=t, P=P), nodes) for t in ts) / len(ts)
