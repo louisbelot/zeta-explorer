@@ -35,6 +35,7 @@ from zeta_explorer.plot import (
     plot_cubic,
     plot_davenport,
     plot_dedekind,
+    plot_deep_levels,
     plot_delta,
     plot_domain,
     plot_ec_z,
@@ -729,3 +730,17 @@ def test_plot_kernel_spacing(tmp_path):
     fig.savefig(tmp_path / "kernel.png")
     assert len(fig.axes) == 4
     assert fig.axes[2].get_yscale() == "log"
+
+
+def test_plot_deep_levels(tmp_path):
+    from zeta_explorer import zubrilina
+
+    edges = np.linspace(0, 2.5, 11)
+    y = np.linspace(0.005, 2.5, 200)
+    mid = (edges[1:] + edges[:-1]) / 2
+    rms = {"squarefree": ([1200, 2200, 4200], [0.05, 0.03, 0.02]), "prime": ([2300], [0.06])}
+    fig = plot_deep_levels(edges, y, zubrilina.density(2, mid), zubrilina.density(2, y),
+                           "weight 2", rms)
+    fig.savefig(tmp_path / "deep.png")
+    assert fig.axes[1].get_xscale() == "log"
+    assert [t.get_text() for t in fig.axes[1].get_legend().get_texts()] == ["squarefree", "prime"]

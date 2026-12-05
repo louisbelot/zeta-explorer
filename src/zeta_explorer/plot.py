@@ -2965,3 +2965,34 @@ def plot_kernel_spacing(spacing: list[dict], chi2: dict, shrink: dict) -> Figure
         _style(ax)
     fig.tight_layout()
     return fig
+
+
+def plot_deep_levels(
+    edges: ArrayLike, y: ArrayLike, data: ArrayLike, density: ArrayLike, title: str,
+    rms: dict[str, tuple[ArrayLike, ArrayLike]],
+) -> Figure:
+    import matplotlib.pyplot as plt
+
+    fig, (left, right) = plt.subplots(1, 2, figsize=(12, 4.6), facecolor=SURFACE,
+                                      gridspec_kw={"width_ratios": [1.5, 1]})
+    edges = np.asarray(edges, dtype=float)
+    mid = (edges[1:] + edges[:-1]) / 2
+    left.plot(y, density, color=ACCENT, linewidth=1.5, label="Zubrilina's density")
+    left.plot(mid, data, "o", color=SERIES, markersize=3.4, label="newforms")
+    left.axhline(0, color=INK_SECONDARY, linewidth=0.6)
+    left.set_xlim(edges[0], edges[-1])
+    left.set_xlabel("y = p / N", color=INK)
+    left.set_ylabel("average of ε_f √p λ_f(p)", color=INK)
+    left.set_title(title, color=INK, fontsize=11, loc="left")
+    left.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="lower right")
+    for (label, (N, r)), color in zip(rms.items(), (SERIES, ACCENT, INK_SECONDARY), strict=False):
+        right.loglog(N, r, "o-", color=color, markersize=4, linewidth=1.2, label=label)
+    right.set_xlabel("level N", color=INK)
+    right.set_ylabel("rms error over the bins", color=INK)
+    right.set_title("error against the limit", color=INK, fontsize=11, loc="left")
+    right.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY)
+    for ax in (left, right):
+        ax.set_facecolor(SURFACE)
+        _style(ax)
+    fig.tight_layout()
+    return fig
