@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import functools
 import math
+from concurrent.futures import ProcessPoolExecutor
 
 import mpmath
 import numpy as np
@@ -9,7 +10,8 @@ from numpy.polynomial import Chebyshev
 from numpy.typing import ArrayLike
 
 from zeta_explorer.explicit import primes
-from zeta_explorer.spacing import gue_spacing
+from zeta_explorer.multieval import zeros_fast
+from zeta_explorer.spacing import gue_spacing, pair_correlation
 
 TWO_PI = 2 * math.pi
 
@@ -139,3 +141,62 @@ def spacing_correction(s: ArrayLike) -> np.ndarray:
     p = gue_spacing(s)
     q40, q80 = (N**2 * (cue_spacing(s, N) - p) for N in (40.0, 80.0))
     return (4 * q80 - q40) / 3
+
+
+def _chunk(args: tuple[int, int, float, int, np.ndarray]) -> dict:
+    n_lo, n_hi, u_max, bins, ells = args
+    win, u = zeros_fast(n_lo, n_hi)
+    x = win.unfold(u)
+    starts = int(np.count_nonzero(x <= x[-1] - u_max))
+    gaps = np.histogram(np.diff(x), np.linspace(0, 4, round(4 * bins / u_max) + 1))[0]
+    _, dens = pair_correlation(x, u_max, bins)
+    s2 = np.empty(len(ells))
+    for k, ell in enumerate(ells):
+        s = np.arange(x[0], x[-1] - ell, 0.25)
+        n = np.searchsorted(x, s + ell) - np.searchsorted(x, s)
+        s2[k] = np.mean((n - ell) ** 2)
+    return {
+        "zeros": len(u),
+        "starts": starts,
+        "density": dens,
+        "gaps": gaps,
+        "s2": s2,
+        "t": win.t0 + float(np.median(u)),
+    }
+
+
+def measure(
+    n0: int,
+    count: int,
+    chunk: int = 200_000,
+    u_max: float = 3.0,
+    bins: int = 150,
+    ells: ArrayLike = (0.5, 1, 2, 4, 8, 16, 32),
+    workers: int | None = None,
+) -> dict:
+    ells = np.asarray(ells, dtype=float)
+    end = n0 + count
+    jobs = [(n, min(n + chunk, end), u_max, bins, ells) for n in range(n0, end, chunk)]
+    with ProcessPoolExecutor(workers) as pool:
+        parts = list(pool.map(_chunk, jobs))
+    w = np.array([p["starts"] for p in parts], dtype=float)
+    dens = np.array([p["density"] for p in parts])
+    mean = w @ dens / w.sum()
+    spread = np.sqrt(w @ (dens - mean) ** 2 / w.sum() / (len(parts) - 1))
+    edges = np.linspace(0, u_max, bins + 1)
+    gaps = np.array([p["gaps"] for p in parts], dtype=float)
+    gap_edges = np.linspace(0, 4, gaps.shape[1] + 1)
+    gap_density = gaps / gaps.sum(axis=1, keepdims=True) / np.diff(gap_edges)
+    return {
+        "edges": edges,
+        "density": mean,
+        "err": spread,
+        "gap_edges": gap_edges,
+        "gap_density": gaps.sum(axis=0) / gaps.sum() / np.diff(gap_edges),
+        "gap_err": np.std(gap_density, axis=0, ddof=1) / math.sqrt(len(parts)),
+        "ells": ells,
+        "s2": np.mean([p["s2"] for p in parts], axis=0),
+        "s2_err": np.std([p["s2"] for p in parts], axis=0, ddof=1) / math.sqrt(len(parts)),
+        "t": np.array([p["t"] for p in parts]),
+        "zeros": sum(p["zeros"] for p in parts),
+    }

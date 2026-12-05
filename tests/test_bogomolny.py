@@ -104,3 +104,18 @@ def test_spacing_correction():
 def test_n_eff():
     L = math.log(5e6 / (2 * math.pi))
     assert bk.n_eff(5e6) == pytest.approx(L / math.sqrt(12 * 1.57314), rel=1e-5)
+
+
+def test_measure_small():
+    m = bk.measure(10**6, 20_000, chunk=10_000, u_max=2.0, bins=20, ells=(1, 4), workers=2)
+    assert m["zeros"] >= 19_990
+    assert len(m["t"]) == 2
+    x = (m["edges"][1:] + m["edges"][:-1]) / 2
+    pred = bk.binned(m["edges"], m["t"].mean(), P=10**4)
+    assert np.max(np.abs(m["density"] - pred)) < 0.1
+    assert np.all(m["density"][:2] < 0.1)
+    assert np.abs(m["density"][x > 1.2].mean() - 1) < 0.05
+    assert np.all((m["s2"] > 0.2) & (m["s2"] < 0.6))
+    widths = np.diff(m["gap_edges"])
+    assert np.sum(m["gap_density"] * widths) == pytest.approx(1)
+    assert len(m["gap_err"]) == len(widths)
