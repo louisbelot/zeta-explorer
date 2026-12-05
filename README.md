@@ -766,11 +766,81 @@ and Monastra matched the zeros to unitary matrices instead: to order 1/N², the 
 at height t look like CUE matrices of size N_eff = L/√(12Λ), which is 5.63 at 10¹².
 `cue_spacing(s, N)` is the CUE gap probability as a Fredholm determinant of the kernel
 sin πx/(N sin(πx/N)), the same Bornemann quadrature as the GUE case; for N = 2 it
-matches the exact law sin²(πs/2) to 1e-10. `spacing_correction` extracts the 1/N²
-term by Richardson extrapolation from N = 40 and 80. At 10¹² it brings χ² over 150
+matches the exact law sin²(πs/2) to 1e-10. `spacing_correction` is the exact 1/N²
+term: the CUE kernel is sinc(x) + L(x)/N² + O(N⁻⁴) with L(x) = πx sin(πx)/6, and the
+derivative of the gap probability along L is −det(I − K) tr((I − K)⁻¹L) on the
+quadrature grid, interpolated in s and differentiated twice. It agrees with Richardson
+extrapolation from N = 40 and 80 to 6e-6. At 10¹² it brings χ² over 150
 spacing bins from 3941 (GUE) to 2375 and has the right shape. At 10⁶, where N_eff is
 2.8, the expansion overshoots and puts the peak at s = 1.2 instead of 1.0 (χ² 22426
 against 7429 for plain GUE), so this correction needs heights where N_eff is well above 3.
+
+### One order further: a kernel for the zeros
+
+![Spacing residuals at n = 10⁶ and 10¹⁶ against the CUE correction and the rescaled kernel, χ² against height, and the pair-correlation correction against log(t/2π)](docs/kernel.png)
+
+The CUE picture fails at 10⁶ because it is only right to order 1/N². Expanding the
+Bogomolny-Keating R₂ one step further gives a term the CUE does not have:
+
+    R₂(s) = 1 − sinc²(s) − sin²(πs)/(3N²) − κ π s sin(2πs)/(6N³) + O(N⁻⁴)
+
+with κ = Q/(√3 Λ^(3/2)) and Q = Σ_p log³p/(p − 1)². `bogomolny.q_const()` gives
+2.315626 from the primes below 10⁶, and adding the tail ∫ log²x/x² dx past 10⁶ lands on
+the 2.3158464 that Bornemann, Forrester and Mays (2017) quote. Rather than trust the
+expansion, the test suite extracts the N⁻³ coefficient from the exact `r2` at t = 10²⁰⁰
+and 10³⁰⁰ and Richardson-extrapolates in 1/N: it lands within 2e-4 of κ = 0.67758.
+
+Bornemann, Forrester and Mays absorb that term into the kernel. If the zeros are a
+determinantal process to this order, their kernel is sinc(x) + L(x)/N² + M(x)/N³ with
+2 sinc(x) M(x) matching the new term, and M is exactly what you get from stretching the
+argument of L: L_β(x) = πx sin(πβx)/6 with β = 1 + κ/N = 1 + 2Q/(Λ log(t/2π)). So the
+spacing prediction is the same Fredholm machinery with a stretched correction,
+p_GUE(s) + r_β(s)/N², accurate to O(N⁻⁴). `rz_beta(t)`, `spacing_correction(s, beta)`
+and `rz_spacing(s, t)` implement it. β is 1.243 at 10⁶ and 1.088 at 10¹⁶.
+
+To test it I measured spacings at five heights, all with `bogomolny.measure`. The 10¹⁶
+run is new: `zeros_fast` has to sum 17.6 million terms there, and 10⁷ zeros took 602 s on
+12 workers (1.5 GB each). Before trusting it I compared Z near two zeros at n = 10¹⁶
+with mpmath's `siegelz` (8 digits, about a minute per value), and a zero near n = 10¹⁴
+agrees with mpmath's `findroot` on `siegelz` to 1.6·10⁻¹³. χ² over the 150 bins of width
+0.02 on 0 < s < 3:
+
+| zeros from | count | N_eff | β | GUE | CUE to 1/N² | rescaled kernel |
+|---|---|---|---|---|---|---|
+| n = 10⁶ | 1,999,994 | 2.79 | 1.243 | 9020 | 26135 | 1755 |
+| n = 10⁹ | 3,999,989 | 4.12 | 1.165 | 5033 | 5471 | 476 |
+| n = 10¹² | 9,999,971 | 5.63 | 1.120 | 3941 | 2375 | 264 |
+| n = 10¹⁴ | 3,999,997 | 6.65 | 1.102 | 1183 | 562 | 210 |
+| n = 10¹⁶ | 9,999,976 | 7.68 | 1.088 | 1481 | 502 | 155 |
+
+The CUE correction is worse than nothing at 10⁶ and 10⁹ because its peak sits to the
+right of the data (s = 1.2 against 1.05 at 10⁶); the stretch moves it back. At 10¹⁶ the rescaled kernel is at
+χ² ≈ 1 per bin. What remains at low heights is the O(N⁻⁴) error, 1/N⁴ = 0.017 at 10⁶.
+Running the full Fredholm determinant of the stretched kernel instead of its first-order
+expansion changes nothing visible (1735 against 1755 at 10⁶, 173.3 against 173.2 on a
+smaller 10¹⁶ sample).
+
+The kernel picture cannot be pushed to N⁻⁴. A determinantal R₂ is 1 − K(s)², and at
+s = 1, where sinc vanishes, K(1) is O(N⁻³), so R₂(1) − 1 would have to be O(N⁻⁶). The
+exact Bogomolny-Keating R₂ has R₂(1) − 1 ≈ +3.2/N⁴ at t = 10²⁰⁰ and 10³⁰⁰: the zeros
+are more likely than independent points to sit exactly one spacing apart, something no
+determinantal process with a real symmetric kernel can do. The next order of the
+spacing law needs the three-point function, not a better kernel.
+
+The bottom-right panel follows the pair correlation itself up the same five heights.
+The average of R₂ − Montgomery over 0.3 < u < 0.9 (data / prediction, standard error
+about 0.0005):
+
+| zeros from | log(t/2π) | data | Bogomolny-Keating |
+|---|---|---|---|
+| n = 10⁶ | 12.1 | −0.01266 | −0.01219 |
+| n = 10⁹ | 17.9 | −0.00870 | −0.00865 |
+| n = 10¹² | 24.5 | −0.00561 | −0.00561 |
+| n = 10¹⁴ | 28.9 | −0.00435 | −0.00430 |
+| n = 10¹⁶ | 33.4 | −0.00329 | −0.00337 |
+
+The dotted leading-order line 4Λ⟨sin²πu⟩/L² only meets the curve near 10¹⁶; below that
+the L⁻³ term pulls it down by a factor of 2.5 at 10⁶.
 
 ### The explicit formula
 
@@ -4634,8 +4704,11 @@ with 2γ to 1e-7, and the complex pair at t = −0.07 (1128.71721 ± 0.13140i) t
 Riemann-Siegel coefficients, the first 10,000 zeros, and the spacing histogram and
 pair correlation of 40,000 zeros from n = 10¹² (computed with `zeros_fast`), plus
 the pair correlation of 2,000,000 zeros from the same place minus Montgomery's curve,
-next to the Bogomolny-Keating correction (62 s for all three on 16 cores). Over the
-page's 50 bins that residual has χ² 324 against zero and 46 against the prediction.
+next to the Bogomolny-Keating correction, and their spacings minus the GUE law next to
+the CUE correction and the rescaled kernel (66 s for all three on 16 cores). Over the
+page's 50 bins the pair residual has χ² 324 against zero and 46 against the prediction;
+the spacing residual has 981 against zero, 589 against the CUE correction and 83
+against the rescaled kernel.
 A test checks that the committed coefficients and the first 200
 zeros still match what the code produces.
 
