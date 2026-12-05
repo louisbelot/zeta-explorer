@@ -82,3 +82,23 @@ def bin_average(edges: ArrayLike, f, nodes: int = 4) -> np.ndarray:
 def binned(edges: ArrayLike, ts: ArrayLike, nodes: int = 4, P: int = 10**6) -> np.ndarray:
     ts = np.atleast_1d(ts)
     return sum(bin_average(edges, functools.partial(r2, t=t, P=P), nodes) for t in ts) / len(ts)
+
+
+def number_variance(ell: ArrayLike, x: ArrayLike, R: ArrayLike) -> np.ndarray:
+    x, R = np.asarray(x, dtype=float), np.asarray(R, dtype=float)
+    dx = x[1] - x[0]
+    h = 1 - R
+    m0 = np.concatenate(([0.0], np.cumsum((h[1:] + h[:-1]) / 2) * dx))
+    xh = x * h
+    m1 = np.concatenate(([0.0], np.cumsum((xh[1:] + xh[:-1]) / 2) * dx))
+    ell = np.asarray(ell, dtype=float)
+    return ell - 2 * (ell * np.interp(ell, x, m0) - np.interp(ell, x, m1))
+
+
+def gue_number_variance(ell: ArrayLike) -> np.ndarray:
+    ell = np.asarray(ell, dtype=float)
+    u = TWO_PI * ell
+    ci = np.array([float(mpmath.ci(v)) for v in u.ravel()]).reshape(u.shape)
+    si = np.array([float(mpmath.si(v)) for v in u.ravel()]).reshape(u.shape)
+    log_part = np.log(u) + np.euler_gamma + 1 - np.cos(u) - ci
+    return log_part / math.pi**2 + ell * (1 - 2 * si / math.pi)

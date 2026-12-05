@@ -63,3 +63,10 @@ def test_binned_is_bin_average():
     for k in range(2):
         x = np.linspace(edges[k], edges[k + 1], 2001)
         assert got[k] == pytest.approx(np.trapezoid(bk.r2(x, 1e9, P=10**4), x) / np.ptp(x))
+
+
+def test_number_variance_gue():
+    x = np.linspace(0, 40, 40001)
+    ell = np.array([0.3, 1, 2.5, 7, 20])
+    got = bk.number_variance(ell, x, montgomery(x))
+    assert got == pytest.approx(bk.gue_number_variance(ell), abs=1e-6)
