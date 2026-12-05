@@ -3087,3 +3087,58 @@ Checks (10 new tests in test_bogomolny, test_multieval and test_plot; test_site 
 Next: the three-point function from the ratios conjecture and the spacing law to
 O(N⁻⁴) through the inclusion-exclusion series; zeros near 10²⁰ need a main sum that is
 not held in memory at once.
+
+## 2026-12-05: Class numbers to 10^9 and murmurations at levels near 10^4
+
+Built:
+
+- `hurwitz.eichler(K)`: 4σ(n) − 6λ(n) at n = 8k + 7, from a sieve over odd d ≤ √n that
+  only touches that residue class (n ≡ 7 mod 8 is never a square, so each d < √n pairs
+  with a distinct cofactor e ≡ 7d mod 8).
+- The 7 mod 8 class numbers now come from Eichler's relation for odd n,
+  Σ_s H(n − s²) = σ(n)/3 − λ(n)/2, instead of the Kronecker-Hurwitz relation. At
+  n = 8k + 7 it reads θ(q²)·U = σ/3 − λ/2 − 2∇(q⁴)·H₃, one division by θ(q²) with no
+  stages and no H(4m) terms. θ(q²) has only even powers, so even and odd k are two
+  half-length divisions.
+- `series_divide(R, S, B)`: blocked power series division. One flint inverse of length
+  B = 2²³; each block's carry from earlier blocks is a float FFT, exact because S is 0/1/2
+  and the quotient is a small integer.
+- `hurwitz.Table`: four int32 base series (12H at 8k + 3, 16k + 4, 16k + 8, 8k + 7), 3M/8
+  entries, 1.5 bytes per D. `h12(D)` writes D = 2^v·u and picks the base class from the
+  parity of v and u mod 8, with the 4^e factor in closed form. `table(M)` returns it;
+  `table12(M)` is the dense view for tests.
+- `zubrilina.murmuration` computes dim S_k^new(N) once per level instead of once per
+  (N, p) pair.
+- `plot_deep_levels` and docs/deep_levels.png.
+
+Design notes:
+
+- The old construction solved Kronecker-Hurwitz at even n, which needs H(4m) for m up to
+  2k, so the 7 mod 8 values fed back into their own right side and the table was filled
+  in stages [J, 4J), each one assembling a dense table and convolving it with θ. Eichler's
+  relation at n ≡ 7 mod 8 only sees 8k + 7 and 8k + 3 values, which removes the feedback.
+- flint's `inverse_series_trunc` segfaults (stack overflow) on Windows between 2·10⁷ and
+  3·10⁷ coefficients. Blocking avoids it and also drops the Python int lists of 6·10⁷
+  entries the single-shot version needed.
+- The product with ∇(q⁴) only couples indices in the same class mod 4, so it runs as four
+  quarter-length FFTs.
+- The 10⁹ peak (11.3 GB) is the ∇³ FFT at length 2²⁸. Stored size is 1.40 GB.
+
+Checks (6 new tests in test_hurwitz, 1 in test_plot):
+
+- Exact against reduced forms (D ≤ 3000, all D ≤ 2·10⁵, D = d·4^e up to 5·10⁴); the
+  Kronecker-Hurwitz relation, no longer used in the construction, at every n ≤ 4000;
+  Eichler's relation at every odd n < 20,000 although only 7 mod 8 went in; the sieve
+  against `divisor_sums`; blocked division with B = 1, 7, 64, 1000.
+- At 10⁹: Kronecker-Hurwitz exact at 50 random n with 4n near 10⁹.
+- Dense and compact tables give the same checksum over 10⁷ random lookups at
+  4·10⁶ ... 10⁸. Build 28.2 s against 41.5 s at 10⁸, peak 1.84 GB against 4.94 GB,
+  storage 0.14 GB against 0.75 GB. 10⁹: 582 s.
+- Murmurations, bins of 0.05 on [0, 2.5]: weight 2 squarefree rms 0.052 at [1000, 1400]
+  (same as before), 0.015 at [4000, 4400], 0.019 at [6000, 6400], 0.011 at [9600, 10000];
+  primes against the prime density 0.090 at [1000, 2000], 0.029 at [9000, 10000].
+  Weight 4 primes near 10⁴: 0.015, fit 1.0005. Weight 6 squarefree near 10⁴: 0.006.
+  The worst bins sit at y > 1.4 in 12 of 15 bands, not at the cusps.
+
+Next: harmonic murmurations at weight 2 and 4 in the level aspect with a smoothed c sum;
+the three-point function of the zeros from the ratios conjecture.
