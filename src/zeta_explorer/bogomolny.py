@@ -112,21 +112,64 @@ def n_eff(t: float, P: int = 10**6) -> float:
     return math.log(t / TWO_PI) / math.sqrt(12 * lam(P))
 
 
-def cue_gap(s: float, N: float, m: int = 40) -> float:
+def q_const(P: int = 10**6) -> float:
+    p, lp = _primes(P)
+    return float((lp**3 / (p - 1) ** 2).sum())
+
+
+def kappa(P: int = 10**6) -> float:
+    return q_const(P) / (math.sqrt(3) * lam(P) ** 1.5)
+
+
+def rz_beta(t: float, P: int = 10**6) -> float:
+    return 1 + kappa(P) / n_eff(t, P)
+
+
+def _nodes(s: float, m: int) -> tuple[np.ndarray, np.ndarray]:
+    x, w = np.polynomial.legendre.leggauss(m)
+    return s * (x + 1) / 2, np.sqrt(s * w / 2)
+
+
+def _cue_kernel(d: np.ndarray, N: float) -> np.ndarray:
+    with np.errstate(invalid="ignore"):
+        return np.where(d == 0, 1.0, np.sin(math.pi * d) / (N * np.sin(math.pi * d / N)))
+
+
+def _rz_term(d: np.ndarray, beta: float) -> np.ndarray:
+    return math.pi * d * np.sin(math.pi * beta * d) / 6
+
+
+def kernel_gap(s: float, k, m: int = 40) -> float:
     if s <= 0:
         return 1.0
-    x, w = np.polynomial.legendre.leggauss(m)
-    x = s * (x + 1) / 2
-    w = np.sqrt(s * w / 2)
+    x, w = _nodes(s, m)
     d = x[:, None] - x[None, :]
-    with np.errstate(invalid="ignore"):
-        K = np.where(d == 0, 1.0, np.sin(math.pi * d) / (N * np.sin(math.pi * d / N)))
-    return float(np.linalg.det(np.eye(m) - w[:, None] * K * w[None, :]))
+    return float(np.linalg.det(np.eye(m) - w[:, None] * k(d) * w[None, :]))
+
+
+def cue_gap(s: float, N: float, m: int = 40) -> float:
+    return kernel_gap(s, functools.partial(_cue_kernel, N=N), m)
+
+
+def rz_gap_slope(s: float, beta: float, m: int = 40) -> float:
+    if s <= 0:
+        return 0.0
+    x, w = _nodes(s, m)
+    d = x[:, None] - x[None, :]
+    I_K = np.eye(m) - w[:, None] * np.sinc(d) * w[None, :]
+    L = w[:, None] * _rz_term(d, beta) * w[None, :]
+    return float(-np.linalg.det(I_K) * np.trace(np.linalg.solve(I_K, L)))
 
 
 @functools.cache
 def _cue_interpolant(N: float, s_max: float = 4.0, deg: int = 70) -> Chebyshev:
     return Chebyshev.interpolate(np.vectorize(lambda s: cue_gap(s, N)), deg, domain=[0, s_max])
+
+
+@functools.cache
+def _rz_interpolant(beta: float, s_max: float = 4.0, deg: int = 70) -> Chebyshev:
+    f = np.vectorize(lambda s: rz_gap_slope(s, beta))
+    return Chebyshev.interpolate(f, deg, domain=[0, s_max]).deriv(2)
 
 
 def cue_spacing(s: ArrayLike, N: float, s_max: float | None = None) -> np.ndarray:
@@ -136,11 +179,14 @@ def cue_spacing(s: ArrayLike, N: float, s_max: float | None = None) -> np.ndarra
     return np.where(s < s_max, p, 0.0)
 
 
-def spacing_correction(s: ArrayLike) -> np.ndarray:
+def spacing_correction(s: ArrayLike, beta: float = 1.0) -> np.ndarray:
     s = np.asarray(s, dtype=float)
-    p = gue_spacing(s)
-    q40, q80 = (N**2 * (cue_spacing(s, N) - p) for N in (40.0, 80.0))
-    return (4 * q80 - q40) / 3
+    return np.where(s < 4.0, _rz_interpolant(float(beta))(np.clip(s, 0, 4.0)), 0.0)
+
+
+def rz_spacing(s: ArrayLike, t: float, P: int = 10**6) -> np.ndarray:
+    N = n_eff(t, P)
+    return gue_spacing(s) + spacing_correction(s, rz_beta(t, P)) / N**2
 
 
 def _chunk(args: tuple[int, int, float, int, np.ndarray]) -> dict:

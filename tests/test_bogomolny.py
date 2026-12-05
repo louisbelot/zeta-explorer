@@ -119,3 +119,67 @@ def test_measure_small():
     widths = np.diff(m["gap_edges"])
     assert np.sum(m["gap_density"] * widths) == pytest.approx(1)
     assert len(m["gap_err"]) == len(widths)
+
+
+def test_q_constant():
+    P = 10**6
+    tail = (math.log(P) ** 2 + 2 * math.log(P) + 2) / P
+    assert bk.q_const(P) + tail == pytest.approx(2.3158463849, abs=2e-6)
+
+
+def test_kappa_from_r2():
+    s = np.linspace(0.05, 2.45, 25)
+    shape = -math.pi * s * np.sin(2 * math.pi * s) / 6
+    fits = []
+    for t in (1e200, 1e300):
+        N = bk.n_eff(t)
+        cue = 1 - np.sinc(s) ** 2 - np.sin(math.pi * s) ** 2 / (3 * N**2)
+        d3 = (bk.r2(s, t) - cue) * N**3
+        fits.append((N, d3 @ shape / (shape @ shape)))
+    (n1, k1), (n2, k2) = fits
+    assert (n2 * k2 - n1 * k1) / (n2 - n1) == pytest.approx(bk.kappa(), rel=1e-3)
+
+
+def test_r2_not_determinantal_at_fourth_order():
+    d4 = []
+    for t in (1e200, 1e300):
+        N = bk.n_eff(t)
+        K = bk._rz_term(np.array([1.0]), bk.rz_beta(t)) / N**2
+        d4.append(float((bk.r2(1.0, t) - 1 + K[0] ** 2) * N**4))
+    assert d4[1] == pytest.approx(d4[0], rel=2e-3)
+    assert d4[1] > 3
+
+
+def test_rz_slope_is_derivative():
+    beta, eps = 1.3, 1e-4
+    for s in (0.4, 1.1, 2.7):
+        up, down = (
+            bk.kernel_gap(s, lambda d, e=e: np.sinc(d) + e * bk._rz_term(d, beta))
+            for e in (eps, -eps)
+        )
+        assert bk.rz_gap_slope(s, beta) == pytest.approx((up - down) / (2 * eps), rel=1e-6)
+
+
+def test_rescaled_correction():
+    s = np.array([0.05, 0.1])
+    assert bk.spacing_correction(s, 1.25) == pytest.approx(-1.25 * np.pi**2 / 3 * s**2, abs=3e-3)
+    x = np.linspace(0, 4, 4001)
+    q = bk.spacing_correction(x, 1.25)
+    assert abs(np.trapezoid(q, x)) < 1e-4
+    assert abs(np.trapezoid(x * q, x)) < 1e-4
+
+
+def test_cue_fourth_order():
+    s = np.linspace(0.05, 3.5, 70)
+    for N in (20.0, 40.0):
+        gap = bk.cue_spacing(s, N) - gue_spacing(s) - bk.spacing_correction(s) / N**2
+        assert np.max(np.abs(gap)) * N**4 == pytest.approx(0.55, abs=0.01)
+
+
+def test_rz_spacing():
+    t = 1e12
+    assert bk.rz_beta(t) == pytest.approx(1 + bk.kappa() / bk.n_eff(t))
+    s = np.linspace(0, 4, 4001)
+    p = bk.rz_spacing(s, t)
+    assert np.trapezoid(p, s) == pytest.approx(1, abs=1e-6)
+    assert np.trapezoid(s * p, s) == pytest.approx(1, abs=1e-6)
