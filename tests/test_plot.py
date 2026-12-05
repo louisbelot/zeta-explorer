@@ -686,3 +686,23 @@ def test_plot_prime_levels(tmp_path):
     assert len(fig.axes) == 2
     assert fig.axes[0].get_legend().get_texts()[1].get_text() == "prime-level density"
     assert fig.axes[1].get_legend() is None
+
+
+def test_plot_bogomolny(tmp_path):
+    from zeta_explorer.plot import plot_bogomolny
+
+    u = np.linspace(0.05, 2.95, 30)
+    s = np.linspace(0.04, 2.96, 38)
+    ells = np.array([0.5, 1.0, 4.0, 16.0])
+    panel = {
+        "title": "test", "short": "n = 1", "zeros": 1000, "u": u, "residual": 0 * u,
+        "err": 0 * u + 1e-3, "x": u, "bk": 0 * u, "s": s, "gap_residual": 0 * s,
+        "gap_err": 0 * s + 1e-3, "sg": s, "cue": 0 * s, "n_eff": 5.6, "s2": 0.1 * ells,
+        "s2_err": 0 * ells, "s2_pred": 0.1 * ells,
+    }
+    fig = plot_bogomolny([panel, panel], ells, 0.2 * ells)
+    fig.savefig(tmp_path / "bogomolny.png")
+    assert len(fig.axes) == 4
+    assert fig.axes[3].get_xscale() == "log"
+    labels = [t.get_text() for t in fig.axes[2].get_legend().get_texts()]
+    assert "CUE to order 1/N², N_eff = 5.60" in labels
