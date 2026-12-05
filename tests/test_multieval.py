@@ -133,6 +133,12 @@ def test_zeros_near_the_trillionth_match_odlyzko():
     assert gamma[1:11] == pytest.approx(ODLYZKO_1E12, abs=5e-9)
 
 
+
+def test_zero_near_n_1e14_matches_mpmath_root():
+    win, u = zeros_fast(10**14, 10**14 + 40)
+    assert win.t0 == 22514484222491.0
+    assert u[17] == pytest.approx(-0.2140055003197900, abs=1e-10)
+
 def test_rosser_violation_near_the_trillionth_zero():
     n = 10**12 + 13_440
     win, u = zeros_fast(n, n + 30)
