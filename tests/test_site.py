@@ -33,17 +33,23 @@ def test_zeros_data_matches_mpmath():
 
 
 def test_spacing_data_is_normalized():
-    d = spacing_data(10**6, 2000, bins=35)
+    d = spacing_data(10**6, 2000, 40_000, bins=35)
     assert d["count"] == 2000
     width = np.diff(d["spacing"]["edges"])
     mass = np.sum(np.array(d["spacing"]["density"]) * width)
     assert 0.99 < mass <= 1.0 + 1e-6
     assert len(d["pair"]["u"]) == len(d["pair"]["r"]) == 35
     assert 0 < d["ks"] < 0.05
+    res = d["residual"]
+    assert res["count"] >= 39_990
+    assert len(res["u"]) == len(res["r"]) == len(res["err"]) == 35
+    assert len(d["pair"]["bk"]) == len(res["bk"]) == len(res["uu"])
+    chi2 = np.sum((np.array(res["r"]) / np.array(res["err"])) ** 2)
+    assert 10 < chi2 < 200
 
 
 def test_build_writes_json(tmp_path):
-    names = build(tmp_path, n_zeros=30, spacing_n0=10**6, spacing_count=500)
+    names = build(tmp_path, n_zeros=30, spacing_n0=10**6, spacing_count=500, pair_count=20_000)
     assert names == ["rs.json", "spacing.json", "zeros.json"]
     assert json.loads((tmp_path / "zeros.json").read_text())["count"] == 30
 

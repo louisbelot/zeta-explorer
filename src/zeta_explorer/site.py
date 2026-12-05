@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+from zeta_explorer import bogomolny as bk
 from zeta_explorer.multieval import zeros_fast
 from zeta_explorer.riemann_siegel import rs_coefficients
 from zeta_explorer.spacing import (
@@ -36,7 +37,9 @@ def zeros_data(n: int) -> dict:
     return {"count": n, "gamma": [round(float(g), 10) for g in gamma]}
 
 
-def spacing_data(n0: int, count: int, bins: int = 50, s_max: float = 3.5) -> dict:
+def spacing_data(
+    n0: int, count: int, pair_count: int, bins: int = 50, s_max: float = 3.5
+) -> dict:
     win, u = zeros_fast(n0, n0 + count)
     x = win.unfold(u)
     gaps = np.diff(x)
@@ -44,6 +47,10 @@ def spacing_data(n0: int, count: int, bins: int = 50, s_max: float = 3.5) -> dic
     s = np.linspace(0, s_max, 141)
     r_mid, r = pair_correlation(x, u_max=3.0, bins=bins)
     uu = np.linspace(0, 3.0, 121)
+    m = bk.measure(n0, pair_count, chunk=-(-pair_count // 20), bins=bins, ells=(1,))
+    t = float(m["t"].mean())
+    mont = montgomery(uu)
+    pred = bk.r2(uu, t)
     return {
         "n0": n0,
         "count": len(u),
@@ -61,19 +68,32 @@ def spacing_data(n0: int, count: int, bins: int = 50, s_max: float = 3.5) -> dic
             "u": r_mid.round(6).tolist(),
             "r": r.round(6).tolist(),
             "uu": uu.round(6).tolist(),
-            "montgomery": montgomery(uu).round(6).tolist(),
+            "montgomery": mont.round(6).tolist(),
+            "bk": pred.round(6).tolist(),
+        },
+        "residual": {
+            "count": m["zeros"],
+            "u": ((m["edges"][1:] + m["edges"][:-1]) / 2).round(6).tolist(),
+            "r": (m["density"] - bk.bin_average(m["edges"], montgomery)).round(6).tolist(),
+            "err": m["err"].round(6).tolist(),
+            "uu": uu.round(6).tolist(),
+            "bk": (pred - mont).round(6).tolist(),
         },
     }
 
 
 def build(
-    out: Path, n_zeros: int = 10_000, spacing_n0: int = 10**12, spacing_count: int = 40_000
+    out: Path,
+    n_zeros: int = 10_000,
+    spacing_n0: int = 10**12,
+    spacing_count: int = 40_000,
+    pair_count: int = 2_000_000,
 ) -> list[str]:
     out.mkdir(parents=True, exist_ok=True)
     files = {
         "rs.json": rs_data(),
         "zeros.json": zeros_data(n_zeros),
-        "spacing.json": spacing_data(spacing_n0, spacing_count),
+        "spacing.json": spacing_data(spacing_n0, spacing_count, pair_count),
     }
     for name, data in files.items():
         (out / name).write_text(json.dumps(data, separators=(",", ":")))
@@ -86,8 +106,9 @@ def main() -> None:
     p.add_argument("--zeros", type=int, default=10_000)
     p.add_argument("--spacing-n0", type=int, default=10**12)
     p.add_argument("--spacing-count", type=int, default=40_000)
+    p.add_argument("--pair-count", type=int, default=2_000_000)
     args = p.parse_args()
-    for name in build(args.out, args.zeros, args.spacing_n0, args.spacing_count):
+    for name in build(args.out, args.zeros, args.spacing_n0, args.spacing_count, args.pair_count):
         print(args.out / name)
 
 
