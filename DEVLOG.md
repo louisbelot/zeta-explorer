@@ -3142,3 +3142,70 @@ Checks (6 new tests in test_hurwitz, 1 in test_plot):
 
 Next: harmonic murmurations at weight 2 and 4 in the level aspect with a smoothed c sum;
 the three-point function of the zeros from the ratios conjecture.
+
+## 2026-12-05: Certified zeros of the twists of 11a3
+
+Built `ecertified.py`: every zero of L(E_d, s) with 0 < γ ≤ 6.5 proven on the line and
+simple for all 3,345 twists of 11a3 with 5 ≤ |d| ≤ 6000, with the central order
+certified too. That covers every zero behind the one- and two-level densities.
+
+- `Rule(L, t2)`: Λ(1/2 + it) = G + w conj G with G(t) = ∫₀^∞ e^(itu) e^u f(e^u) du and
+  f(v) = Σ aₙ e^(−nv/A). This is the incomplete gamma formula after u = nv/A, and it
+  moves all the t dependence into e^(itu), so f is evaluated once per twist at the
+  nodes (Arb `arb_poly` Horner in C, about 6 ms per node at degree 1.6·10⁵).
+  Gauss-Legendre panels of length ≤ 1 on [0, log V]; error from Trefethen's
+  Bernstein-ellipse bound with semi-minor axis 1, |aₙ| ≤ d(n)√n ≤ √3 n, closed-form
+  q-series and u tails. Nodes and weights are Arb balls (`legendre_p_root`).
+- `moment(k)` with the same bounds and |u|ᵏ ≤ Rᵏ on the ellipse; `central()` returns
+  the order at 1/2, using Rouché on |t| = 10⁻⁸ when the first moment of the right
+  parity is not bounded away from 0.
+- `isolate`: signs on a float grid from the same nodes, proven at the flip points,
+  starting from the central sign at t = r. `certify` adds Turing with Booker's bound
+  (`selfdual.turing`, gamma shifts (1/2, 3/2), central order k), doubling the grid
+  until complete, and bisects the intervals below T to 10⁻¹⁰.
+- `certify_family` over a process pool, `matches` against float zeros.
+- `plot_ecertified`, rendered to `docs/ecertified.png`.
+
+Checks (21 tests in test_ecertified):
+
+- LMFDB zeros of 11a (six) and 37a (three) inside intervals under 10⁻¹⁰ wide.
+- Λ from the balls against `elliptic.hardy_z` to 1e-9 at four twists; the balls showed
+  the old float code is the one that is off (4e-10 at t = 11.3, d = 89).
+- μ₀, μ₁ against A L⁽ᵏ⁾(1/2)/2 from `elliptic.central` to 1e-10.
+- The rank 3 twist d = −824 has μ₁ ∋ 0 at 192 and 256 bits; d = −47 (rank 2) and −824
+  certify with central order 2 and 3 and match the float zeros.
+- Dropping one zero raises Turing's missing count by exactly 1.
+
+Results (595 s on 14 processes, after 78 s for a shared a_p table to 2¹⁹):
+
+- 155,387 zeros isolated below t = 16.5, complete below 6.5 in every twist. Largest
+  bound on missed zeros 0.890 (odd), 0.932 (even). Median 0.96 s per twist.
+- Central order: 1 for 1,675 odd twists, 3 for six (d = −4399, −1799, −1007, −824,
+  1393, 5777); 0 for 1,470 even, 2 for 194. For d > 0 that is 2 of 842 odd twists of
+  order 3 and 119 even twists of order 2, both as the float code had them.
+- The 10,422 float zeros with x ≤ 3.5 match the certified ones one to one and all
+  sit inside their intervals.
+
+Design notes:
+
+- The first family run gave six odd twists a spurious zero next to t = 0, and d = −1007
+  failed Turing. They were the rank 3 twists, and μ₁ came out as 6·10⁻¹³ ± 10⁻³⁰,
+  changing sign when the tolerance changed. The cause was panel geometry formed in
+  floats, `arb(hi + lo) / 2`: neighbouring panels overlapped or left gaps of 10⁻¹⁶,
+  invisible to every error bound. Building lo and hi as balls first, and starting the
+  u tail at exp(U) of the last edge, fixed it; the test runs the rank 3 moment at two
+  precisions so it cannot come back.
+- Turing's method only bounds missed zeros, it never notices an extra one. The
+  spurious central zero passed it. The parity of the central order and Rouché are
+  what make the center rigorous.
+- Rouché instead of giving up: a rank 3 moment can never be shown to be 0, but on
+  |t| = 10⁻⁸ the lower moments contribute 10⁻³⁸ against 10⁻²⁰ from μ₃, so the disc
+  holds exactly three zeros and Turing can take k = 3.
+- Booker's bound needs t1 ≥ 6.4 for these gamma shifts, so every twist is certified
+  to 6.5 even where x = 3.5 is at t ≈ 1.5.
+- `elliptic._coefficients` costs Σ_{p<M} p because each aₚ counts points; at M = 2¹⁹
+  that is 18 minutes per process. The family script builds the aₚ in parallel once and
+  hands the table to the workers.
+
+Next: certified zeros for the higher-weight twists from hecke.py; the three-point
+function of the zeros from the ratios conjecture.
