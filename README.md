@@ -2154,6 +2154,116 @@ cert = certify_low(EllipticL(Curve(0, -1, 1, 0, 0), -1007))
 cert.central, cert.complete, cert.x()[:3]   # 3, True, [1.70587432 2.66166917 3.53386005]
 ```
 
+### Restricted support: the explicit formula against the ratios conjecture
+
+![Family means of the one- and two-level sums of the twists of 11a3 minus the SO limits, from the explicit formula and from the ratios conjecture](docs/restricted.png)
+
+Everything above compares the ratios conjecture with zeros I found numerically, up
+to x = 3.5. A test function whose Fourier transform has compact support gives a
+sharper comparison, because the Weil explicit formula then turns the sum over all
+zeros into a finite sum over prime powers:
+
+```
+Σ_γ h(γ) = (1/π) ∫ h(t) (log A + Re ψ(1 + it)) dt − (1/π) Σ_n c(n) n^(−1/2) H(log n)
+```
+
+with −L'/L(s, E_d) = Σ c(n) n^(−s), c(p^m) = (α_p^m + β_p^m) χ_d(p)^m log p, and
+H(u) = ∫ h(t) e^(iut) dt. With h(t) = f(t log A / π) and supp f̂ ⊂ [−σ, σ], only
+n ≤ A^(2σ) enter. That makes the family mean an exact number for this family, with
+no truncation in the zeros, and it is the number the restricted-support theorems
+(Katz-Sarnak for one level, Hughes-Miller for higher moments, Mason-Snaith for
+n-level densities, [arXiv:1603.05539](https://arxiv.org/abs/1603.05539)) are about.
+
+`restricted.py` does this for every twist of 11a3 with 400 ≤ |d| ≤ 6000 (1,558 even,
+1,568 odd):
+
+- f(x) = sinc(2σx/k)^k, so f̂ is a centered cardinal B-spline of order k on
+  [−σ, σ], evaluated with the stable two-term recursion. f^m is the same family
+  with (mk, mσ), which is what the n-level sums need.
+- The n-level sums over distinct zeros come from power sums through Newton's
+  identities: S₂ = P₁² − P₂ and S₃ = P₁³ − 3P₁P₂ + 2P₃, with P_m = Σ_{γ>0} h(γ)^m.
+  The same identities applied to tr(A^m), A = √h K √h on a Gauss-Legendre grid,
+  give the SO(even) and SO(odd) limits for the kernels sinc(x − y) ± sinc(x + y).
+- The forced central zero of the odd twists is removed. Extra central zeros (the
+  184 rank 2 even twists and the six rank 3 odd ones) count half on each side,
+  P_m = (Σ_γ h(γ)^m − forced)/2. That is the convention under which the ratios
+  densities integrate; dropping them instead moves the even S₂ by up to 0.7.
+- The ratios side integrates W₁ and W₂ from `pairs.py` against h on Gauss-Legendre
+  panels (12 and 13 nodes per unit, so no node lands on the diagonal) out to
+  x = 10 in the linear scale, plus a tail where W = 1.
+- The aₙ of 11a for n ≤ 2²⁴ come from η(z)²η(11z)², two pentagonal series
+  multiplied by FFT, in 3.8 s. Counting points to 2¹⁹ took 18 minutes per process.
+
+Family means at three supports, each against the ratios conjecture and the SO
+limit:
+
+| family | σ | S₁ exact | S₁ ratios | S₁ SO | S₂ exact | S₂ ratios | S₂ SO |
+|---|---|---|---|---|---|---|---|
+| even | 1/4 | 3.8784 | 3.8829 | 4.0849 | 12.365 | 12.400 | 13.779 |
+| even | 1/2 | 1.9122 | 1.9154 | 2.1675 | 2.2732 | 2.2866 | 3.1596 |
+| even | 1 | 1.0424 | 1.0438 | 1.2087 | | 0.3085 | 0.6073 |
+| odd | 1/4 | 3.3799 | 3.3754 | 3.5849 | 9.2470 | 9.2171 | 10.444 |
+| odd | 1/2 | 1.4116 | 1.4086 | 1.6675 | 1.1117 | 1.1018 | 1.7421 |
+| odd | 1 | 0.5365 | 0.5351 | 0.7087 | | 0.0310 | 0.1483 |
+
+The SO limit is off by 0.17 to 0.27 in S₁ and by 0.6 to 1.4 in S₂. The ratios
+conjecture is within 0.005 in S₁ and 0.035 in S₂, at every support where the exact
+number exists. S₂ stops at σ = 1/2 because P₂ needs primes up to A^(4σ) and the table
+ends at 2²⁴; the ratios curve continues past it, where nothing is proven and only
+the conjecture speaks.
+
+The leftover is not noise in the usual sense, since the family mean is exact. It
+has opposite signs for even and odd twists and shrinks with the conductor: in S₁
+at σ = 1/2 it is −0.0062 for 400 ≤ |d| < 2000 and −0.0020 for 2000 ≤ |d| ≤ 6000
+(even), +0.0065 and +0.0016 (odd). That is the size the ratios recipe is expected to
+miss by, a power of the conductor below the main terms. Doubling the quadrature and
+moving the tail cut changes the ratios numbers by under 10⁻³.
+
+Three-level sums, where only the explicit formula and the SO limit exist:
+
+| family | σ | S₃ exact | S₃ SO |
+|---|---|---|---|
+| even | 1/4 | 31.54 | 37.29 |
+| even | 1/3 | 9.451 | 13.34 |
+| odd | 1/4 | 19.88 | 23.94 |
+| odd | 1/3 | 4.774 | 7.176 |
+
+The lower-order terms grow with n. At σ = 1/4 the family sits 5% below the limit at
+n = 1, 10 to 11% at n = 2 and 15 to 17% at n = 3; at σ = 1/3 the three-level sums
+are 29% (even) and 33% (odd) short. A three-level ratios formula is what it would take
+to account for them.
+
+Checks (20 tests in `test_restricted`, two more in `test_elliptic`):
+
+- The explicit formula against the zeros from `elliptic.zeros_below` for d = 89, −47
+  (rank 2) and −824 (rank 3), with σ = 1 and 1.25: to 10⁻¹⁰.
+- S₂ and S₃ from the explicit formula against the same sums over zeros, including
+  the half-counted central pair of d = −47.
+- f̂ against a direct Fourier integral of f to 10⁻¹⁰ for (k, σ) = (8, 1/2), (16, 2),
+  (24, 3/2); the B-spline against the closed forms of orders 2 and 3; Newton's
+  identities against brute-force sums over ordered tuples.
+- The Nyström SO sums against closed forms for σ ≤ 1/2: S₁ = (f̂(0) ± f(0)/2)/2 and
+  tr A² = ∫₀^σ f̂(u)²(1 − u) du ± f(0)²/4, both to 10⁻⁹. The ± term comes from
+  ∫∫ h(x)h(y) sinc(x − y) sinc(x + y) = ½ ∫∫_{|p|+|q|≤1} f̂(p) f̂(q), which is
+  f(0)²/2 once 2σ ≤ 1.
+- With W₁ = W₂ = 1 the ratios quadrature returns half the gamma term of the explicit
+  formula and S₂ = S₁², to 10⁻⁹.
+- The η product against point counts for all three curves of conductor 11, to 2¹³.
+
+The explicit formula for the whole family took 68 minutes on 13 processes, sharing
+the machine with the `PairModel` fit on t ≤ 6.5 (322 s on its own); the ratios side
+took 29 minutes.
+
+```python
+from zeta_explorer.elliptic import Curve, EllipticL
+from zeta_explorer.restricted import PrimeTable, Spline, exact, so_sums
+
+L = EllipticL(Curve(0, -1, 1, 0, 0), -1007)
+h = Spline(8, 0.5)
+exact(PrimeTable.build(L, 1 << 22), L, h, 2)   # [1.77615, 1.85326]
+so_sums(h, -1, 2)                              # [1.66746, 1.74209]
+```
+
 ### Twists over F_q(t), where the matrix is literal
 
 ![Lowest eigenangle of the rank 0 even twists of the Legendre curve over F_7(t), the central values, and the KS distance as q grows](docs/funcfield.png)
