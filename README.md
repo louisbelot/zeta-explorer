@@ -2085,6 +2085,75 @@ twists. Near the center the predicted W₂ is slightly negative (the smallest co
 d = 8, 29 or 61 for instance, get negative values in both W₁ and W₂ near x = 0.35,
 as the one-level formula already gave them), so for s < 1 the band is inverted by up to 0.003.
 
+### Certified zeros of the twists
+
+![Z(t) of the twist of 11a3 by d = -1007 with its certified sign changes and the Turing window, and the bound on missed zeros for every twist with |d| up to 6000](docs/ecertified.png)
+
+Everything above about the twists uses zeros found in floating point. `ecertified.py`
+proves them. For all 3,345 twists of 11a3 with 5 ≤ |d| ≤ 6000 (1,681 odd, 1,664 even,
+conductors 11d² up to 3.96 · 10⁸) it proves that every zero with 0 < γ ≤ 6.5 is on
+the critical line and simple, gives each one an isolating interval, and certifies
+the order of the zero at the center. The range covers x ≤ 3.5 for every twist, so
+all 10,422 zeros behind the one- and two-level densities are proven, including the
+2,458 of the 842 odd twists `pairs.py` uses. The run takes 595 s on 14 processes.
+
+The evaluator is a Mellin integral in ball arithmetic. With A = √N/2π and
+f(v) = Σ aₙ e^(−nv/A), the usual incomplete gamma formula becomes, after the
+substitution u = n v/A inside each Γ(1 + it, n/A),
+
+```
+Λ(1/2 + it) = G(t) + w · conj G(t),    G(t) = ∫₀^∞ e^(itu) g(u) du,    g(u) = e^u f(e^u)
+```
+
+so f is evaluated once per twist, at Gauss-Legendre nodes, and t only enters
+through e^(itu). The integral is cut at V = e^U with V ≈ 87A, split into panels of
+length at most 1, and every piece of the error is bounded in Arb:
+
+- Gauss-Legendre on a panel: |I − Qₙ| ≤ h · 64M/(15(ρ² − 1)ρ²ⁿ) (Trefethen, ATAP
+  Theorem 19.3), with M a bound on |e^(itu) g(u)| on the Bernstein ellipse whose
+  semi-minor axis is 1. There Re e^u ≥ e^(Re u) cos 1 > 0, so f still converges, and
+  |aₙ| ≤ d(n)√n ≤ √3 n turns M into the closed form √3 e^X y/(1 − y)² at the
+  leftmost point X. The factor e^(|t|) from e^(itu) is why each panel gets 30 to 38
+  nodes.
+- Nodes and weights come from Arb's Legendre roots as balls, so the rule itself is
+  exact inside the radii.
+- The q-series for f stops at M terms with tail √3 Σ_{n>M} n qⁿ, summed in closed
+  form, and ∫_V^∞ |f| ≤ √3 A e^(−V/A)/(1 − e^(−V/A)).
+
+At 192 bits the balls for Λ come out near 10⁻³⁵ wide. The sign changes are found on a
+float grid from the same nodes and then proven point by point. The upper bound is
+Turing's method with Booker's bound on ∫S(t), exactly as for the Dirichlet
+characters below, with gamma shifts (1/2, 3/2) and the window [6.5, 16.5]. The
+largest bound on missed zeros over all 3,345 twists is 0.932, so none are missed.
+
+The center needs its own argument. The moments μₖ = ∫ uᵏ g(u) du are the Taylor
+coefficients of Λ at 1/2, and μ_k = A L⁽ᵏ⁾(1/2)/2 for the first k of the right
+parity. When that ball excludes 0 the central zero has order 0 or 1. When it does
+not, the next moment of the same parity is computed, and Rouché's theorem on the
+circle |t| = 10⁻⁸ proves that exactly k zeros lie inside, with the lower moments and
+the rest of the Taylor series bounded by their balls and by ∫ u^(k+1) |g|. That
+gives central order 2 for 194 even twists and 3 for 6 odd ones (d = −4399, −1799,
+−1007, −824, 1393, 5777). Turing's count then runs with that k at the center.
+Within the 842 odd twists the two of order 3 are d = 1393 and 5777, and among the
+832 even twists with d > 0 there are 119 of order 2. Both match the counts the
+float code gave earlier.
+
+The checks: the first six zeros of 11a and the first three of 37a from the LMFDB lie
+in their intervals, which are under 10⁻¹⁰ wide; Λ against the independent incomplete
+gamma code in `elliptic.py` to 10⁻⁹ (that code turned out to be the less accurate of
+the two, off by 4 · 10⁻¹⁰ at t = 11.3 for d = 89); μ_k against `elliptic.central`
+to 10⁻¹⁰; deleting one zero raises the missing count by exactly 1; and for every
+twist, the floating-point zeros below x = 3.5 match the certified ones one to one,
+each inside its interval.
+
+```python
+from zeta_explorer.ecertified import certify_low
+from zeta_explorer.elliptic import Curve, EllipticL
+
+cert = certify_low(EllipticL(Curve(0, -1, 1, 0, 0), -1007))
+cert.central, cert.complete, cert.x()[:3]   # 3, True, [1.70587432 2.66166917 3.53386005]
+```
+
 ### Twists over F_q(t), where the matrix is literal
 
 ![Lowest eigenangle of the rank 0 even twists of the Legendre curve over F_7(t), the central values, and the KS distance as q grows](docs/funcfield.png)
