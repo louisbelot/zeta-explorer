@@ -15,6 +15,10 @@ TOL = 1e-34
 STRIP = 1.0
 
 
+class Uncertified(ValueError):
+    pass
+
+
 @cache
 def _gauss(n: int, prec: int) -> tuple[tuple[arb, arb], ...]:
     with ctx.workprec(prec):
@@ -147,3 +151,29 @@ class Rule:
     def sign(self, t: float) -> int:
         z = self.value(t)
         return 1 if z > 0 else -1 if z < 0 else 0
+
+    def central(self, r: float = 1e-8, k_max: int = 5) -> tuple[int, int, float]:
+        p = (1 - self.w) // 2
+        with ctx.workprec(self.prec):
+            mus = []
+            for k in range(p, k_max + 1, 2):
+                mu = self.moment(k)
+                if mu > 0 or mu < 0:
+                    s = (1 if mu > 0 else -1) * (-1) ** (k // 2)
+                    if k == p:
+                        return k, s, 0.0
+                    if self._rouche(mus, mu, k, arb(r)):
+                        return k, s, r
+                    break
+                mus.append((k, mu))
+        raise Uncertified(f"no certified central order for d = {self.L.d}")
+
+    def _rouche(self, mus: list[tuple[int, arb]], mu: arb, k: int, r: arb) -> bool:
+        lead = abs(mu).lower() * r**k / arb.fac_ui(k)
+        lower = sum((abs(m).upper() * r**j / arb.fac_ui(j) for j, m in mus), arb(0))
+        U = self.V.log()
+        y = (-1 / self.A).exp()
+        mass = arb(3).sqrt() * self.A * y / (1 - y)
+        rest = (r * U).exp() * U ** (k + 1) * mass + self._tail(self.V, k + 2)
+        tail = r ** (k + 1) / arb.fac_ui(k + 1) * rest
+        return bool(lower + tail < lead)

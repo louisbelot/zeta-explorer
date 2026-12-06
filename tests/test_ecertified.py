@@ -2,9 +2,10 @@ import numpy as np
 import pytest
 
 from zeta_explorer.ecertified import Rule
-from zeta_explorer.elliptic import Curve, EllipticL, hardy_z
+from zeta_explorer.elliptic import Curve, EllipticL, central, hardy_z
 
 E11 = Curve(0, -1, 1, 0, 0)
+E37 = Curve(0, 0, 1, -1, 0)
 
 
 @pytest.mark.parametrize("d", [1, 8, -3, 89])
@@ -25,6 +26,17 @@ def test_ball_contains_float(d):
         v = r.value(t)
         assert float(v.rad()) < 1e-25
         assert abs(float(v.mid()) - r.values(np.array([t]))[0]) < 1e-12
+
+
+@pytest.mark.parametrize("E, d", [(E11, 1), (E11, 8), (E37, 1)])
+def test_central_moment(E, d):
+    L = EllipticL(E, d)
+    r = Rule(L, 8.0)
+    m, s, rad = r.central()
+    assert m == (1 - L.root_number) // 2 and rad == 0
+    mu = r.moment(m)
+    assert float(mu) == pytest.approx(float(r.A) * central(L) / 2, rel=1e-10)
+    assert s == np.sign(float(mu))
 
 
 def test_rule_refuses_past_range():
