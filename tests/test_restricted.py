@@ -4,7 +4,7 @@ import math
 import numpy as np
 import pytest
 
-from zeta_explorer import pairs
+from zeta_explorer import pairs, restricted
 from zeta_explorer.elliptic import Curve, EllipticL, zeros_below
 from zeta_explorer.restricted import (
     PrimeTable,
@@ -114,3 +114,12 @@ def test_ratio_quadrature_with_flat_densities(monkeypatch):
     s1, s2 = ratio_sums(None, L, [h], 10.0)[0]
     assert abs(s1 - gamma_term(h, math.log(L.A)) / 2) < 1e-9
     assert abs(s2 - s1 * s1) < 1e-9
+
+
+def test_family_matches_single_twists(table):
+    Ls = [EllipticL(E11, d) for d in (89, -47)]
+    hs = [Spline(8, 0.5)]
+    out = restricted.family(Ls, hs, 1 << 23, workers=2)
+    for tw, L in zip(out, Ls, strict=True):
+        assert tw.d == L.d and tw.rank == central_order(L)
+        assert np.allclose(tw.exact[0], exact(table, L, hs[0]), atol=1e-12)
