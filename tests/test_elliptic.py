@@ -12,10 +12,12 @@ from zeta_explorer.elliptic import (
     central,
     completed,
     ec_theta,
+    eta11,
     exp1,
     g2,
     hardy_z,
     low_zeros,
+    point_counts,
     second_central,
     t_of_x,
     twists,
@@ -59,6 +61,19 @@ def test_coefficients_match_eta_product():
 def test_isogenous_curves_share_coefficients():
     a = EllipticL(Curve(0, -1, 1, -10, -20)).an(500)
     assert a.tolist() == EllipticL(E11).an(500).tolist()
+
+
+def test_fast_eta_product():
+    assert eta11(300).tolist() == eta_product(300).tolist()
+    for E in (E11, Curve(0, -1, 1, -10, -20), Curve(0, -1, 1, -7820, -263580)):
+        assert point_counts(E, 1 << 13).tolist() == eta11(1 << 13).tolist()
+
+
+def test_eta_product_at_two_to_the_22():
+    a = eta11(1 << 22)
+    p = primes(1 << 22)
+    assert (a[p] ** 2 <= 4 * p).all()
+    assert a[p[-5:]].tolist() == [E11.ap(int(q)) for q in p[-5:]]
 
 
 def test_37a_q_expansion():
