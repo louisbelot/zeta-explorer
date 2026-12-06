@@ -744,3 +744,16 @@ def test_plot_deep_levels(tmp_path):
     fig.savefig(tmp_path / "deep.png")
     assert fig.axes[1].get_xscale() == "log"
     assert [t.get_text() for t in fig.axes[1].get_legend().get_texts()] == ["squarefree", "prime"]
+
+
+def test_plot_ecertified(tmp_path):
+    from zeta_explorer.plot import plot_ecertified
+
+    t = np.linspace(0.01, 16.5, 400)
+    fam = {"odd": (np.array([1e3, 1e5]), np.array([0.6, 0.8])),
+           "even": (np.array([2e4]), np.array([0.7]))}
+    fig = plot_ecertified(t, np.sin(3 * t), [(1.0, 1.1), (2.0, 2.1)], 6.5, 16.5, -7, fam)
+    fig.savefig(tmp_path / "ecertified.png")
+    left, right = ([x.get_text() for x in ax.get_legend().get_texts()] for ax in fig.axes)
+    assert right == ["odd (2)", "even (1)"]
+    assert "2 certified sign changes" in left

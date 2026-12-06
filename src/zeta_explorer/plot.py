@@ -3005,3 +3005,47 @@ def plot_deep_levels(
         _style(ax)
     fig.tight_layout()
     return fig
+
+
+def plot_ecertified(t: ArrayLike, z: ArrayLike, intervals: list[tuple[float, float]], t1: float,
+                    t2: float, d: int, families: dict[str, tuple[ArrayLike, ArrayLike]]) -> Figure:
+    import matplotlib.pyplot as plt
+
+    fig, (left, right) = plt.subplots(1, 2, figsize=(13, 4.6), facecolor=SURFACE,
+                                      gridspec_kw={"width_ratios": [1.35, 1]})
+    t, z = np.asarray(t, dtype=float), np.asarray(z, dtype=float)
+    z = np.sign(z) * np.sqrt(np.abs(z))
+    scale = np.max(np.abs(z))
+    left.axvspan(t1, t2, color=ORDINAL[0], alpha=0.18, linewidth=0, label="Turing window")
+    left.axhline(0, color=INK_SECONDARY, linewidth=0.8)
+    left.plot(t, z / scale, color=ORDINAL[3], linewidth=1.2,
+              label=f"Z(t) of the twist of 11a3 by d = {d}")
+    lo = np.array([a for a, _ in intervals])
+    hi = np.array([b for _, b in intervals])
+    left.plot((lo + hi) / 2, np.zeros(len(lo)), "|", color=ACCENT, markersize=12,
+              markeredgewidth=1.6, label=f"{len(lo)} certified sign changes")
+    left.set_xlim(0, t2)
+    left.set_ylim(-1.15, 1.15)
+    left.set_xlabel("t", color=INK)
+    left.set_ylabel("sign(Z) √|Z|, scaled", color=INK)
+    left.set_title("Isolated in ball arithmetic, counted by Turing's method", color=INK,
+                   fontsize=11, loc="left")
+    left.legend(frameon=True, facecolor=SURFACE, edgecolor=GRID, fontsize=8,
+                labelcolor=INK_SECONDARY, loc="lower left")
+
+    for (name, (N, missing)), color in zip(families.items(), (ORDINAL[3], ACCENT), strict=False):
+        right.semilogx(N, missing, ".", color=color, markersize=3, alpha=0.6,
+                       label=f"{name} ({len(np.asarray(N))})")
+    right.axhline(1, color=INK, linewidth=1, linestyle="--")
+    right.text(0.02, 1, "a missed zero would sit above this line", color=INK_SECONDARY,
+               fontsize=8, va="bottom", transform=right.get_yaxis_transform())
+    right.set_xlabel("conductor 11d²", color=INK)
+    right.set_ylabel("upper bound on missed zeros", color=INK)
+    right.set_title("Every twist passes", color=INK, fontsize=11, loc="left")
+    right.legend(frameon=True, facecolor=SURFACE, edgecolor=GRID, fontsize=8,
+                 labelcolor=INK_SECONDARY, loc="lower right", markerscale=3)
+    for ax in (left, right):
+        _style(ax)
+        ax.set_facecolor(SURFACE)
+    fig.tight_layout()
+    return fig
