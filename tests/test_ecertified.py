@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from zeta_explorer.ecertified import Rule
+from zeta_explorer.ecertified import Rule, isolate, refine
 from zeta_explorer.elliptic import Curve, EllipticL, central, hardy_z
 
 E11 = Curve(0, -1, 1, 0, 0)
@@ -43,6 +43,18 @@ def test_rule_refuses_past_range():
     r = Rule(EllipticL(E11), 5.0)
     with pytest.raises(ValueError, match="past the range"):
         r.value(6.0)
+
+
+def test_isolating_intervals_alternate():
+    L = EllipticL(E11, 5)
+    r = Rule(L, 14.0)
+    m, s0, _ = r.central()
+    zs = isolate(r, s0, 14.0)
+    for i, (lo, hi) in enumerate(zs):
+        want = s0 * (-1) ** (i + 1)
+        assert r.sign(hi) == want
+        a, b = refine(r, lo, hi, -want, tol=1e-6)
+        assert b - a <= 1e-6 and lo <= a < b <= hi
 
 
 
