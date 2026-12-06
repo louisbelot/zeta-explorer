@@ -260,7 +260,7 @@ class Cheb2:
     def __call__(self, t1: np.ndarray, t2: np.ndarray) -> np.ndarray:
         V1 = cheb.chebvander(2 * np.asarray(t1) / self.T - 1, self.c.shape[1] - 1)
         V2 = cheb.chebvander(np.asarray(t2) / self.T, self.c.shape[2] - 1)
-        return np.einsum("ia,kab,jb->kij", V1, self.c, V2)
+        return V1 @ self.c @ V2.T
 
 
 def _tail(c: np.ndarray, axis: int) -> float:
@@ -274,7 +274,7 @@ def _cheb2(f: Callable, T: float, n1: int, n2: int, tol: float = 1e-7,
         vals = np.stack(f(T * (y1 + 1) / 2, T * y2))
         V1 = np.linalg.inv(cheb.chebvander(y1, n1 - 1))
         V2 = np.linalg.inv(cheb.chebvander(y2, n2 - 1))
-        c = np.einsum("ai,kij,bj->kab", V1, vals, V2)
+        c = V1 @ vals @ V2.T
         ok1, ok2 = _tail(c, 1) <= tol, _tail(c, 2) <= tol
         if ok1 and ok2:
             return Cheb2(c, T)
