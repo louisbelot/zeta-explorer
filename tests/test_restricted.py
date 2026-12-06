@@ -4,14 +4,23 @@ import math
 import numpy as np
 import pytest
 
-from zeta_explorer.elliptic import Curve
+from zeta_explorer.elliptic import Curve, EllipticL, zeros_below
 from zeta_explorer.restricted import (
+    PrimeTable,
     Spline,
     bspline,
+    central_order,
+    exact,
     newton,
+    zero_sum,
 )
 
 E11 = Curve(0, -1, 1, 0, 0)
+
+
+@pytest.fixture(scope="module")
+def table():
+    return PrimeTable.build(EllipticL(E11, 89), 1 << 23)
 
 
 def test_bspline_pieces():
@@ -46,3 +55,35 @@ def test_newton_counts_distinct_tuples():
     pairs_ = sum(v[i] * v[j] for i, j in itertools.permutations(range(7), 2))
     triples = sum(v[i] * v[j] * v[k] for i, j, k in itertools.permutations(range(7), 3))
     assert np.allclose(newton(p), [v.sum(), pairs_, triples], rtol=1e-12)
+
+
+@pytest.mark.parametrize("d", [89, -47, -824])
+def test_explicit_formula_against_zeros(table, d):
+    L = EllipticL(E11, d)
+    la = math.log(L.A)
+    hs = [Spline(16, 1.0), Spline(16, 1.25)]
+    D = zero_sum(table, L, hs)
+    T = max(h.reach(1e-14) for h in hs) * math.pi / la
+    z = zeros_below(L, T).t
+    for h, Dh in zip(hs, D, strict=True):
+        assert abs(Dh - central_order(L) - 2 * np.sum(h.f(z * la / math.pi))) < 1e-10
+
+
+def test_central_orders():
+    assert [central_order(EllipticL(E11, d)) for d in (89, -47, 8, -824)] == [0, 2, 1, 3]
+
+
+def test_short_table_is_refused(table):
+    with pytest.raises(ValueError, match="too short"):
+        zero_sum(table, EllipticL(E11, 5777), [Spline(8, 1.0)])
+
+
+@pytest.mark.parametrize("d, extra", [(89, 0), (-47, 1)])
+def test_exact_pairs_and_triples(table, d, extra):
+    L = EllipticL(E11, d)
+    la = math.log(L.A)
+    h = Spline(16, 0.6)
+    z = zeros_below(L, h.reach(1e-11) * math.pi / la).t
+    g = np.concatenate([h.f(z * la / math.pi), np.ones(extra)])
+    assert np.allclose(exact(table, L, h, 3), newton([np.sum(g**m) for m in (1, 2, 3)]),
+                       atol=1e-8)
