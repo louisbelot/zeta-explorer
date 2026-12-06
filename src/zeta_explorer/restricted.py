@@ -7,6 +7,10 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import ArrayLike
 
+from zeta_explorer.elliptic import EllipticL, central
+from zeta_explorer.explicit import primes
+from zeta_explorer.zeta import digamma
+
 
 @dataclass(frozen=True)
 class Spline:
@@ -55,3 +59,64 @@ def _panels(X: float, n: int, width: float = 1.0) -> tuple[np.ndarray, np.ndarra
     edges = np.linspace(0, X, m + 1)
     h = np.diff(edges)[:, None] / 2
     return ((edges[:-1, None] + h * (y + 1)).ravel(), (h * w).ravel())
+
+
+def gamma_term(h: Spline, la: float, n: int = 16) -> float:
+    x, w = _panels(h.reach() + 10, n)
+    psi = np.real(digamma(1 + 1j * math.pi * x / la))
+    return float(h.fhat(0.0) + 2 / la * np.sum(w * h.f(x) * psi))
+
+
+@dataclass(frozen=True)
+class PrimeTable:
+    N: int
+    p: np.ndarray
+    lp: np.ndarray
+    lam: np.ndarray
+    bad: int
+
+    @classmethod
+    def build(cls, L: EllipticL, N: int) -> PrimeTable:
+        p = primes(N)
+        a = EllipticL(L.E).an(N)[p]
+        return cls(N, p, np.log(p), a / np.sqrt(p), L.E.conductor)
+
+    def reach(self, L: EllipticL) -> float:
+        return math.log(self.N) / (2 * math.log(L.A))
+
+
+def prime_term(table: PrimeTable, L: EllipticL, hs: Sequence[Spline]) -> np.ndarray:
+    la = math.log(L.A)
+    top = max(h.sigma for h in hs)
+    if top > table.reach(L) + 1e-12:
+        raise ValueError("the prime table is too short for this support")
+    keep = table.lp <= 2 * la * top
+    p, lp, lam = table.p[keep], table.lp[keep], table.lam[keep]
+    chi = L._chi[p % abs(L.d)].astype(float)
+    good = (p != table.bad).astype(float)
+    out = np.zeros(len(hs))
+    s_prev, s = 2 * good, lam.copy()
+    m = 1
+    while (live := m * lp <= 2 * la * top).any():
+        u = m * lp[live] / (2 * la)
+        c = (s * chi**m * lp * np.exp(-m * lp / 2))[live]
+        for i, h in enumerate(hs):
+            out[i] -= np.sum(c * h.fhat(u)) / la
+        s_prev, s = s, lam * s - good * s_prev
+        m += 1
+    return out
+
+
+def zero_sum(table: PrimeTable, L: EllipticL, hs: Sequence[Spline]) -> np.ndarray:
+    la = math.log(L.A)
+    return np.array([gamma_term(h, la) for h in hs]) + prime_term(table, L, hs)
+
+
+def central_order(L: EllipticL, tol: float = 1e-6) -> int:
+    return int(L.root_number == -1) + 2 * (abs(central(L)) < tol)
+
+
+def exact(table: PrimeTable, L: EllipticL, h: Spline, n: int = 3) -> list[float]:
+    forced = int(L.root_number == -1)
+    D = zero_sum(table, L, [h.power(m) for m in range(1, n + 1)])
+    return newton([(Dm - forced) / 2 for Dm in D])
