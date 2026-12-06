@@ -4,6 +4,7 @@ import math
 import numpy as np
 import pytest
 
+from zeta_explorer import pairs
 from zeta_explorer.elliptic import Curve, EllipticL, zeros_below
 from zeta_explorer.restricted import (
     PrimeTable,
@@ -11,7 +12,9 @@ from zeta_explorer.restricted import (
     bspline,
     central_order,
     exact,
+    gamma_term,
     newton,
+    ratio_sums,
     so_closed,
     so_sums,
     zero_sum,
@@ -101,3 +104,13 @@ def test_so_sums_restricted_support(parity, sigma):
 def test_so_one_level_beyond_one_half():
     h = Spline(8, 0.9)
     assert abs(so_sums(h, -1, 1)[0] - so_closed(h, -1)[0]) < 1e-9
+
+
+def test_ratio_quadrature_with_flat_densities(monkeypatch):
+    monkeypatch.setattr(pairs, "densities",
+                        lambda model, L, x1, x2: (np.ones(len(x1)), np.ones((len(x1), len(x2)))))
+    L = EllipticL(E11, 1393)
+    h = Spline(8, 0.5)
+    s1, s2 = ratio_sums(None, L, [h], 10.0)[0]
+    assert abs(s1 - gamma_term(h, math.log(L.A)) / 2) < 1e-9
+    assert abs(s2 - s1 * s1) < 1e-9

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import ArrayLike
 
-from zeta_explorer import rmt
+from zeta_explorer import pairs, rmt
 from zeta_explorer.elliptic import EllipticL, central
 from zeta_explorer.explicit import primes
 from zeta_explorer.zeta import digamma
@@ -138,3 +138,28 @@ def so_closed(h: Spline, parity: int) -> tuple[float, float]:
     one = (float(h.fhat(0.0)) + parity * f0 / 2) / 2
     tr2 = float(np.sum(w * h.fhat(u) ** 2 * (1 - u))) + parity * f0 * f0 / 4
     return one, one * one - tr2
+
+
+def _tail(h: Spline, t0: float, la: float, n: int = 16) -> float:
+    x, w = _panels(h.reach() + 10, n)
+    t = t0 + math.pi * x / la
+    return float(np.sum(w * h.f(t * la / math.pi) * pairs.dtheta(t, la)) / la)
+
+
+def ratio_sums(model: pairs.PairModel, L: EllipticL, hs: Sequence[Spline], X: float,
+               n1: int = 12, n2: int = 13) -> np.ndarray:
+    la = math.log(L.A)
+    T = math.pi * X / la
+    xmax = float(pairs.theta(T, la)) / math.pi
+    x1, w1 = _panels(xmax, n1)
+    x2, w2 = _panels(xmax, n2)
+    W1, W2 = pairs.densities(model, L, x1, x2)
+    t1, t2 = pairs.t_of_x(x1, la), pairs.t_of_x(x2, la)
+    out = np.zeros((len(hs), 2))
+    for i, h in enumerate(hs):
+        g1 = w1 * h.f(t1 * la / math.pi)
+        g2 = w2 * h.f(t2 * la / math.pi)
+        tail = _tail(h, T, la)
+        inner = float(g1 @ W1)
+        out[i] = inner + tail, float(g1 @ W2 @ g2) + 2 * inner * tail + tail * tail
+    return out
