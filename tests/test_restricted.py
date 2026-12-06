@@ -12,6 +12,8 @@ from zeta_explorer.restricted import (
     central_order,
     exact,
     newton,
+    so_closed,
+    so_sums,
     zero_sum,
 )
 
@@ -87,3 +89,15 @@ def test_exact_pairs_and_triples(table, d, extra):
     g = np.concatenate([h.f(z * la / math.pi), np.ones(extra)])
     assert np.allclose(exact(table, L, h, 3), newton([np.sum(g**m) for m in (1, 2, 3)]),
                        atol=1e-8)
+
+
+@pytest.mark.parametrize("parity", [1, -1])
+@pytest.mark.parametrize("sigma", [0.5, 0.3])
+def test_so_sums_restricted_support(parity, sigma):
+    h = Spline(8, sigma)
+    assert np.allclose(so_sums(h, parity, 2), so_closed(h, parity), atol=1e-9)
+
+
+def test_so_one_level_beyond_one_half():
+    h = Spline(8, 0.9)
+    assert abs(so_sums(h, -1, 1)[0] - so_closed(h, -1)[0]) < 1e-9
