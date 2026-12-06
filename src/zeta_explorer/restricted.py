@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import ArrayLike
 
+from zeta_explorer import rmt
 from zeta_explorer.elliptic import EllipticL, central
 from zeta_explorer.explicit import primes
 from zeta_explorer.zeta import digamma
@@ -120,3 +121,20 @@ def exact(table: PrimeTable, L: EllipticL, h: Spline, n: int = 3) -> list[float]
     forced = int(L.root_number == -1)
     D = zero_sum(table, L, [h.power(m) for m in range(1, n + 1)])
     return newton([(Dm - forced) / 2 for Dm in D])
+
+
+def so_sums(h: Spline, parity: int, n: int = 3, m: int = 24) -> list[float]:
+    kernel = rmt.even_orthogonal if parity == 1 else rmt.symplectic
+    x, w = _panels(h.reach(1e-13), m)
+    s = np.sqrt(w * h.f(x))
+    A = s[:, None] * kernel(x[:, None], x[None, :]) * s[None, :]
+    ev = np.linalg.eigvalsh(A)
+    return newton([float(np.sum(ev**j)) for j in range(1, n + 1)])
+
+
+def so_closed(h: Spline, parity: int) -> tuple[float, float]:
+    f0 = float(h.f(0.0))
+    u, w = _panels(h.sigma, 32, h.a)
+    one = (float(h.fhat(0.0)) + parity * f0 / 2) / 2
+    tr2 = float(np.sum(w * h.fhat(u) ** 2 * (1 - u))) + parity * f0 * f0 / 4
+    return one, one * one - tr2
