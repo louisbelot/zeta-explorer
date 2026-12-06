@@ -8,13 +8,14 @@ from itertools import pairwise
 import numpy as np
 from flint import arb, arb_poly, ctx
 
-from zeta_explorer.elliptic import EllipticL
-from zeta_explorer.selfdual import SelfDual
+from zeta_explorer.elliptic import EllipticL, ec_theta, t_of_x
+from zeta_explorer.selfdual import SelfDual, Turing, turing
 
 MU = (0.5, 1.5)
 PREC = 192
 TOL = 1e-34
 STRIP = 1.0
+T1 = 6.5
 
 
 class Uncertified(ValueError):
@@ -220,3 +221,69 @@ def refine(rule: Rule, a: float, b: float, sa: int, tol: float = 1e-10) -> tuple
         else:
             b = m
     return a, b
+
+
+@dataclass(frozen=True)
+class Certificate:
+    L: EllipticL
+    central: int
+    cluster: float
+    zeros: tuple[tuple[float, float], ...]
+    turing: Turing
+    T: float
+
+    @property
+    def t1(self) -> float:
+        return self.turing.t1
+
+    @property
+    def complete(self) -> bool:
+        return self.turing.complete
+
+    def count(self, T: float) -> int:
+        if not self.complete or T > self.t1:
+            raise ValueError("the count is certified only up to t1")
+        if any(lo < T < hi for lo, hi in self.zeros):
+            raise ValueError(f"T = {T} falls inside an isolating interval")
+        return sum(hi <= T for _, hi in self.zeros)
+
+    def gammas(self) -> np.ndarray:
+        return np.array([(lo + hi) / 2 for lo, hi in self.zeros])
+
+    def low(self) -> list[tuple[float, float]]:
+        return [z for z in self.zeros if z[0] < self.T]
+
+    def x(self) -> np.ndarray:
+        return np.asarray(ec_theta(self.gammas(), self.L)) / math.pi
+
+
+def certify(L: EllipticL, T: float, window: float = 10.0, per_gap: int = 8,
+            max_per_gap: int = 64, tol: float = 1e-10) -> Certificate:
+    t1 = max(T1, float(T))
+    t2 = t1 + window
+    rule = Rule(L, t2)
+    m, s0, r = rule.central()
+    sd = SelfDual(L.an, L.conductor, MU, eps=rule.w, central=m)
+    while True:
+        zeros = isolate(rule, s0, t2, per_gap, r)
+        tur = turing(sd, [hi for _, hi in zeros], t1, t2)
+        if tur.complete or per_gap >= max_per_gap:
+            break
+        per_gap *= 2
+    signs = [s0 * (-1) ** i for i in range(len(zeros))]
+    fine = tuple(refine(rule, lo, hi, sa, tol) if lo < T else (lo, hi)
+                 for (lo, hi), sa in zip(zeros, signs, strict=True))
+    return Certificate(L, m, r, fine, tur, float(T))
+
+
+def certify_low(L: EllipticL, x_max: float = 3.5, **kw) -> Certificate:
+    return certify(L, t_of_x(x_max, L), **kw)
+
+
+def matches(cert: Certificate, t: np.ndarray) -> float:
+    low = cert.low()
+    t = np.sort(np.asarray(t, dtype=float))
+    if len(low) != len(t):
+        raise ValueError(f"{len(t)} zeros against {len(low)} certified for d = {cert.L.d}")
+    gap = [max(lo - x, x - hi, 0.0) for (lo, hi), x in zip(low, t, strict=True)]
+    return max(gap, default=0.0)
