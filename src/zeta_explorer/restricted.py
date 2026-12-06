@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 
 import numpy as np
@@ -163,3 +164,46 @@ def ratio_sums(model: pairs.PairModel, L: EllipticL, hs: Sequence[Spline], X: fl
         inner = float(g1 @ W1)
         out[i] = inner + tail, float(g1 @ W2 @ g2) + 2 * inner * tail + tail * tail
     return out
+
+
+@dataclass(frozen=True)
+class Twist:
+    d: int
+    eps: int
+    la: float
+    rank: int
+    exact: np.ndarray
+    ratios: np.ndarray | None
+
+
+def _levels(table: PrimeTable, L: EllipticL, h: Spline, n: int = 3) -> int:
+    return min(n, int(table.reach(L) / h.sigma + 1e-12))
+
+
+def twist(L: EllipticL, table: PrimeTable, hs: Sequence[Spline], X: float = 10.0,
+          model: pairs.PairModel | None = None) -> Twist:
+    ex = np.full((len(hs), 3), np.nan)
+    for i, h in enumerate(hs):
+        n = _levels(table, L, h)
+        ex[i, :n] = exact(table, L, h, n)
+    rat = None if model is None else ratio_sums(model, L, hs, X)
+    return Twist(L.d, L.root_number, math.log(L.A), central_order(L), ex, rat)
+
+
+_STATE: dict = {}
+
+
+def _init(kw: dict) -> None:
+    _STATE.update(kw)
+
+
+def _job(L: EllipticL) -> Twist:
+    return twist(L, **_STATE)
+
+
+def family(Ls: Sequence[EllipticL], hs: Sequence[Spline], N: int, X: float = 10.0,
+           model: pairs.PairModel | None = None, workers: int = 8) -> list[Twist]:
+    table = PrimeTable.build(Ls[0], N)
+    kw = {"table": table, "hs": hs, "X": X, "model": model}
+    with ProcessPoolExecutor(workers, initializer=_init, initargs=(kw,)) as pool:
+        return list(pool.map(_job, Ls, chunksize=8))
