@@ -3049,3 +3049,35 @@ def plot_ecertified(t: ArrayLike, z: ArrayLike, intervals: list[tuple[float, flo
         ax.set_facecolor(SURFACE)
     fig.tight_layout()
     return fig
+
+
+def plot_restricted(sigma: ArrayLike, levels: list[dict], n_twists: dict[int, int]) -> Figure:
+    import matplotlib.pyplot as plt
+
+    sigma = np.asarray(sigma, dtype=float)
+    fig, axes = plt.subplots(1, len(levels), figsize=(6.2 * len(levels), 4.5), facecolor=SURFACE)
+    colors = {1: ACCENT, -1: SERIES}
+    names = {1: "even", -1: "odd"}
+    for n, (ax, level) in enumerate(zip(axes, levels, strict=True), start=1):
+        ax.axhline(0, color=INK_SECONDARY, linewidth=0.9, linestyle=":")
+        for eps, (ex, rat, so) in level.items():
+            ex, so = np.asarray(ex, dtype=float), np.asarray(so, dtype=float)
+            ok = np.isfinite(ex)
+            ax.plot(sigma, np.asarray(rat, dtype=float) - so, color=colors[eps], linewidth=1.6,
+                    label=f"{names[eps]} twists, ratios conjecture")
+            ax.plot(sigma[ok], ex[ok] - so[ok], "o", color=colors[eps], markersize=5.5,
+                    label=f"{names[eps]} twists ({n_twists[eps]}), explicit formula")
+        ax.axvline(1 / n, color=GRID, linewidth=6, alpha=0.9, zorder=0)
+        ax.text(1 / n - 0.012, 0.02, f"{n}σ = 1", color=INK_SECONDARY, fontsize=8, ha="right",
+                transform=ax.get_xaxis_transform())
+        ax.set_xlim(sigma.min() - 0.03, sigma.max() + 0.03)
+        ax.set_xlabel("Fourier support σ of the test function", color=INK)
+        ax.set_ylabel("family mean minus SO limit", color=INK)
+        what = "zeros" if n == 1 else "pairs of distinct zeros"
+        ax.set_title(f"Σ h over {what}, n = {n}", color=INK, fontsize=11, loc="left")
+        ax.legend(frameon=True, facecolor=SURFACE, edgecolor=GRID, fontsize=8,
+                  labelcolor=INK_SECONDARY, loc="upper left")
+        _style(ax)
+        ax.set_facecolor(SURFACE)
+    fig.tight_layout()
+    return fig
