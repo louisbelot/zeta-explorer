@@ -9,7 +9,9 @@ import numpy as np
 from flint import arb, arb_poly, ctx
 
 from zeta_explorer.elliptic import EllipticL
+from zeta_explorer.selfdual import SelfDual
 
+MU = (0.5, 1.5)
 PREC = 192
 TOL = 1e-34
 STRIP = 1.0
@@ -177,3 +179,44 @@ class Rule:
         rest = (r * U).exp() * U ** (k + 1) * mass + self._tail(self.V, k + 2)
         tail = r ** (k + 1) / arb.fac_ui(k + 1) * rest
         return bool(lower + tail < lead)
+
+
+def _density(L: EllipticL, t: float) -> float:
+    return SelfDual(L.an, L.conductor, MU).density(t)
+
+
+def isolate(rule: Rule, s0: int, T: float, per_gap: int = 8,
+            r: float = 0.0) -> list[tuple[float, float]]:
+    step = 1 / (max(_density(rule.L, T), 0.25) * per_gap)
+    ts = step * np.arange(1, math.ceil(T / step) + 1)
+    ts = ts[ts <= rule.t2]
+    s = np.sign(rule.values(ts))
+    flips = np.flatnonzero(s[:-1] != s[1:])
+    pts = set(ts[flips].tolist()) | set(ts[flips + 1].tolist())
+    if s[0] != s0:
+        pts.add(float(ts[0]))
+    out, prev_t, prev_s = [], r, s0
+    for t in sorted(pts):
+        sg = rule.sign(t)
+        if sg == 0:
+            t -= step / 7
+            sg = rule.sign(t)
+        if sg == 0:
+            continue
+        if sg != prev_s:
+            out.append((prev_t, t))
+        prev_t, prev_s = t, sg
+    return out
+
+
+def refine(rule: Rule, a: float, b: float, sa: int, tol: float = 1e-10) -> tuple[float, float]:
+    while b - a > tol:
+        m = (a + b) / 2
+        sm = rule.sign(m)
+        if sm == 0:
+            break
+        if sm == sa:
+            a = m
+        else:
+            b = m
+    return a, b
