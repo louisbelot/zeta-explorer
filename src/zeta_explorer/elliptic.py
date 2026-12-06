@@ -12,6 +12,7 @@ from numpy.typing import ArrayLike
 from zeta_explorer.afe import _legendre, gammaincc
 from zeta_explorer.characters import factor, is_fundamental, quadratic
 from zeta_explorer.explicit import primes
+from zeta_explorer.hurwitz import conv
 from zeta_explorer.zeta import digamma, loggamma
 
 _CUT = 36.0
@@ -80,8 +81,29 @@ class Curve:
         return -math.prod(-self.ap(p) for p in self.bad_primes)
 
 
+def _pentagonal(M: int, step: int = 1) -> np.ndarray:
+    K = math.isqrt(2 * M // (3 * step) + 1) + 1
+    k = np.arange(-K, K + 1)
+    e = step * (k * (3 * k - 1) // 2)
+    keep = e < M
+    out = np.zeros(M, dtype=np.int64)
+    out[e[keep]] = np.where(k[keep] % 2 == 0, 1, -1)
+    return out
+
+
+def eta11(M: int) -> np.ndarray:
+    g = conv(_pentagonal(M), _pentagonal(M, 11), M)
+    a = np.zeros(M + 1, dtype=np.int64)
+    a[1:] = conv(g, g, M)
+    return a
+
+
 @functools.cache
 def _coefficients(E: Curve, M: int) -> np.ndarray:
+    return eta11(M) if E.conductor == 11 else point_counts(E, M)
+
+
+def point_counts(E: Curve, M: int) -> np.ndarray:
     a = np.ones(M + 1, dtype=np.int64)
     a[0] = 0
     bad = set(E.bad_primes)
