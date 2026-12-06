@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import math
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
-from functools import cache
+from functools import cache, partial
 from itertools import pairwise
 
 import numpy as np
@@ -278,6 +279,19 @@ def certify(L: EllipticL, T: float, window: float = 10.0, per_gap: int = 8,
 
 def certify_low(L: EllipticL, x_max: float = 3.5, **kw) -> Certificate:
     return certify(L, t_of_x(x_max, L), **kw)
+
+
+def _job(L: EllipticL, x_max: float) -> Certificate | None:
+    try:
+        return certify_low(L, x_max)
+    except Uncertified:
+        return None
+
+
+def certify_family(Ls: list[EllipticL], x_max: float = 3.5,
+                   workers: int = 8) -> list[Certificate | None]:
+    with ProcessPoolExecutor(workers) as pool:
+        return list(pool.map(partial(_job, x_max=x_max), Ls, chunksize=4))
 
 
 def matches(cert: Certificate, t: np.ndarray) -> float:
