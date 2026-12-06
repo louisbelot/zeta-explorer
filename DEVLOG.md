@@ -3209,3 +3209,87 @@ Design notes:
 
 Next: certified zeros for the higher-weight twists from hecke.py; the three-point
 function of the zeros from the ratios conjecture.
+
+## 2026-12-06: Restricted support, the explicit formula against the ratios conjecture
+
+Built `restricted.py`: exact family means of the one-, two- and three-level sums of
+the twists of 11a3 from the Weil explicit formula, for test functions with compactly
+supported Fourier transform, compared with the ratios conjecture from `pairs.py` and
+with the SO(even) and SO(odd) limits.
+
+- `Spline(k, σ)`: f(x) = sinc(2σx/k)^k, f̂ the centered cardinal B-spline of order k
+  scaled to [−σ, σ], from the two-term recursion on a ladder of shifts (O(k²) per
+  point, no cancellation; the truncated-power formula loses everything at k = 24).
+  `power(m)` is (mk, mσ), so h^m stays in the family.
+- `gamma_term` and `prime_term`: Σ_γ h(γ) for h(t) = f(t log A/π) is
+  f̂(0) + (2/log A) ∫₀^∞ f(x) Re ψ(1 + iπx/log A) dx minus
+  (1/log A) Σ s_m(p) χ_d(p)^m log p · p^(−m/2) f̂(m log p / 2 log A), with s_m from
+  s_m = λ_p s_(m−1) − s_(m−2) at good primes and λ₁₁^m at 11. `PrimeTable` holds the
+  aₚ once; `prime_term` refuses a support the table cannot reach.
+- `exact`: power sums P_m = (Σ h^m − forced)/2 into Newton's identities.
+  `so_sums`: the same identities on the eigenvalues of √h K √h (Nyström, 24-point
+  Gauss-Legendre panels); `so_closed`: the closed forms for 2σ ≤ 1.
+- `ratio_sums`: W₁, W₂ from `pairs.densities` on Gauss-Legendre panels in the
+  unfolded x, 12 nodes per unit in x₁ and 13 in x₂, plus the tail past x = 10
+  (linear scale) with W = 1.
+- `family`: a process pool with the prime table and model handed to each worker
+  once through the initializer, not pickled per task.
+- `elliptic.eta11`: aₙ of 11a from η(z)²η(11z)², two pentagonal series and two FFT
+  products (`hurwitz.conv`); `_coefficients` uses it for conductor 11 and keeps
+  point counting (`point_counts`) for everything else. 2²⁴ coefficients in 3.8 s.
+- `pairs.Cheb2` and `_cheb2` did their tensor contractions with three-operand
+  `einsum`, which numpy runs as one naive loop: 2.55 s per 150 × 160 evaluation and
+  4.1 s per fit step. Two matmuls do the same in 1 ms and 1.5 ms (4e-12 apart).
+- `plot.plot_restricted`, rendered to `docs/restricted.png`.
+
+Checks (20 tests in test_restricted, 2 in test_elliptic):
+
+- Explicit formula against zeros from `zeros_below` for d = 89, −47 (rank 2), −824
+  (rank 3) at σ = 1 and 1.25: 1e-10 (5e-13 in practice).
+- S₂, S₃ against brute-force sums over zeros, with the half-counted central pair of
+  d = −47.
+- f̂ against a direct Fourier integral to 1e-10 at (8, 1/2), (16, 2), (24, 3/2); B-spline
+  orders 2 and 3 in closed form; Newton against permutations.
+- SO sums against the closed forms, S₁ = (f̂(0) ± f(0)/2)/2 and
+  tr A² = ∫₀^σ f̂²(1 − u) du ± f(0)²/4 for σ ≤ 1/2, to 1e-9 (1e-12 in practice).
+- Ratios quadrature with flat densities equals half the gamma term, S₂ = S₁².
+- η product equals point counts for 11a1, 11a2, 11a3 to 2¹³; Weil bound and point
+  counts at the last primes below 2²².
+
+Results (400 ≤ |d| ≤ 6000: 1,558 even, 1,568 odd; central orders 0, 1, 2, 3 in 1,374,
+1,562, 184, 6 twists; σ from 1/4 to 1; k = 8):
+
+- S₁: the ratios conjecture is within 0.0045 of the exact mean at every σ ≤ 1 in both
+  families. The SO limit is off by 0.17 to 0.27.
+- S₂ (σ ≤ 1/2, where the table reaches A^(4σ)): ratios within 0.035, SO off by 0.63
+  to 1.41.
+- S₃ (σ ≤ 1/3): no ratios formula yet. At σ = 1/3 the exact means are 9.451 (even)
+  and 4.774 (odd) against SO limits 13.342 and 7.176.
+- The ratios residual has opposite sign for even and odd twists and shrinks with
+  the conductor: S₁ at σ = 1/2 is off by −0.0062 and +0.0065 for |d| < 2000, by
+  −0.0020 and +0.0016 above.
+- Doubling the quadrature and moving the tail cut to x = 11.5 changes the ratios
+  numbers by under 1e-3.
+- Run time: 68 min on 13 processes for the explicit formula while the model fit
+  (1,206 s under that load, 322 s alone) ran next to it; 29 min for the ratios side.
+
+Design notes:
+
+- The central zeros decide the even comparison. Dropping the 184 rank 2 pairs leaves
+  S₂ 0.25 to 0.73 below the ratios curve; counting one zero on each side of the center
+  brings it to within 0.035, and the same convention fixes S₁. That is the convention
+  the half-line densities inherit from the full-line ratios formula, and it is just
+  (Σ h^m − forced)/2 in the power sums.
+- The forced zero comes from the root number, not from `central`, so a rank 3 odd
+  twist still has two extra central zeros in the sums.
+- The test function is scaled linearly in t (x = t log A/π), not in the unfolded
+  θ(t)/π that `pairs.py` uses, because the Fourier support only means something on
+  a linear scale. The ratios integrals change variables with t_of_x.
+- `pair_model` at T = 13 did not converge with 256 Chebyshev nodes per side; T = 6.5
+  did, and limits the family to |d| ≥ 400, where x = 10 sits at t ≤ 5.9.
+- The table of 2²⁴ coefficients sets the reach: support 1.03 at d = 6000, so S₂ stops
+  at σ = 1/2 and S₃ at 1/3, exactly the ranges where the Katz-Sarnak, Hughes-Miller
+  and Mason-Snaith theorems apply. Past them only the ratios curve exists.
+
+Next: the three-level ratios formula, which would explain the S₃ gap and close the
+first-zero Bonferroni band; certified zeros for the higher-weight twists.
