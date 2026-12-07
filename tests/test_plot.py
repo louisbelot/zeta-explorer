@@ -757,3 +757,20 @@ def test_plot_ecertified(tmp_path):
     left, right = ([x.get_text() for x in ax.get_legend().get_texts()] for ax in fig.axes)
     assert right == ["odd (2)", "even (1)"]
     assert "2 certified sign changes" in left
+
+
+def test_plot_sha(tmp_path):
+    from zeta_explorer.plot import plot_sha
+    from zeta_explorer.sha import Comparison, Profile
+
+    prof = {False: Profile(np.array([2.0, 8.0]), np.array([-0.1, 0.1]), np.array([0.02, 0.03]),
+                           np.array([50, 40])),
+            True: Profile(np.array([8.0, 30.0]), np.array([0.1, 0.2]), np.array([0.03, 0.05]),
+                          np.array([60, 30]))}
+    c = Comparison(0.05, 0.01, 0.0002, 4, 100, 80)
+    fig = plot_sha(prof, {"x1": (c, c), "x2 - x1": (c, c)})
+    fig.savefig(tmp_path / "sha.png")
+    assert fig.axes[0].get_xscale() == "log"
+    ticks = [t.get_text() for t in fig.axes[1].get_yticklabels()]
+    assert ticks[1] == "x1, same |d| and L(E_d, 1)"
+    assert " p < 0.001" in [x.get_text() for x in fig.axes[1].texts]

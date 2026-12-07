@@ -3081,3 +3081,43 @@ def plot_restricted(sigma: ArrayLike, levels: list[dict], n_twists: dict[int, in
         ax.set_facecolor(SURFACE)
     fig.tight_layout()
     return fig
+
+
+def plot_sha(prof: dict, comps: dict, big: int = 4) -> Figure:
+    import matplotlib.pyplot as plt
+
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(12.4, 4.6), facecolor=SURFACE,
+                                 gridspec_kw={"width_ratios": [1.25, 1]})
+    names = {False: f"|Sha| < {big}", True: f"|Sha| ≥ {big}"}
+    colors = {False: SERIES, True: ACCENT}
+    for flag, p in prof.items():
+        ax.errorbar(p.value, p.mean, yerr=2 * p.se, fmt="o", color=colors[flag], markersize=5,
+                    capsize=2.5, linewidth=1.1, label=names[flag])
+    ax.axhline(0, color=INK_SECONDARY, linewidth=0.9, linestyle=":")
+    ax.set_xscale("log")
+    ax.set_xlabel("L(E_d, 1)·√|d|", color=INK)
+    ax.set_ylabel("first zero x₁ minus its mean at the same sign and |d|", color=INK)
+    ax.set_title("first zero against the central value, ±2 s.e.", color=INK, fontsize=11,
+                 loc="left")
+    ax.legend(frameon=True, facecolor=SURFACE, edgecolor=GRID, fontsize=8,
+              labelcolor=INK_SECONDARY, loc="upper left")
+    labels = []
+    for i, (stat, (pooled, fixed)) in enumerate(comps.items()):
+        for j, (c, color) in enumerate(((pooled, INK_SECONDARY), (fixed, ACCENT))):
+            y = -(3 * i + j)
+            bx.errorbar(c.diff, y, xerr=2 * c.se, fmt="o", color=color, markersize=5,
+                        capsize=2.5, linewidth=1.1)
+            pv = "p < 0.001" if c.p < 1e-3 else f"p = {c.p:.2g}"
+            bx.text(c.diff + 2 * c.se, y + 0.3, f" {pv}", color=INK_SECONDARY, fontsize=8)
+            labels.append((y, f"{stat}, {'same |d|' if j == 0 else 'same |d| and L(E_d, 1)'}"))
+    bx.axvline(0, color=INK_SECONDARY, linewidth=0.9, linestyle=":")
+    bx.set_yticks([y for y, _ in labels], [s for _, s in labels], fontsize=8)
+    bx.set_ylim(min(y for y, _ in labels) - 0.8, 0.8)
+    bx.set_xlabel(f"mean difference, |Sha| ≥ {big} minus |Sha| < {big}", color=INK)
+    bx.set_title("stratified differences, ±2 s.e. from permutations", color=INK, fontsize=11,
+                 loc="left")
+    for a in (ax, bx):
+        _style(a)
+        a.set_facecolor(SURFACE)
+    fig.tight_layout()
+    return fig
