@@ -774,3 +774,19 @@ def test_plot_sha(tmp_path):
     ticks = [t.get_text() for t in fig.axes[1].get_yticklabels()]
     assert ticks[1] == "x1, same |d| and L(E_d, 1)"
     assert " p < 0.001" in [x.get_text() for x in fig.axes[1].texts]
+
+
+def test_plot_conditional(tmp_path):
+    from zeta_explorer.conditional import Binned
+    from zeta_explorer.plot import plot_conditional
+
+    u = np.array([0.1, 0.5, 0.9])
+    b = Binned(u, np.array([0.1, 0.3, 0.6]), np.full(3, 0.01), np.array([0.1, 0.35, 0.8]),
+               np.array([50, 50, 50]))
+    cells = Binned(np.array([3.0, 30.0, 300.0]), np.array([-0.2, 0.0, 0.2]), np.full(3, 0.02),
+                   np.array([-0.2, 0.0, 0.25]), np.array([40, 40, 40]))
+    fig = plot_conditional({"raw": b, "local": b}, cells, 0.37)
+    fig.savefig(tmp_path / "conditional.png")
+    assert fig.axes[1].get_xscale() == "log"
+    labels = [x.get_text() for x in fig.axes[0].get_legend().get_texts()]
+    assert labels[2:] == ["raw", "local"]
