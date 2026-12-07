@@ -3352,3 +3352,61 @@ Results:
 Next: even d (Tate's algorithm at 2, the −4, ±8 twists), and the same test against
 the excised orthogonal model's conditional first-zero law at a given |Λ(1)|, so the
 x₁ curve in the left panel gets a prediction instead of only a comparison.
+
+## 2026-12-07: the first zero given the central value, and Tate's algorithm
+
+Committed the Sha work from the day before (it was left in the tree when that run
+stopped), then built two things on top of it.
+
+`conditional.py`: a parameter-free SO(2N) prediction of the first zero of each
+rank 0 twist given its central value, after the excised orthogonal model
+(Dueñez, Huynh, Keating, Miller and Snaith, arXiv:1107.4426).
+
+- Compare ranks, not values. Inside each (sign, half-octave of |d|) stratum the
+  twists are ordered by L(E_d, 1), the rank 2 twists take the bottom slots, and the
+  twist in slot k gets the percentile slice [k/m, (k + 1)/m) of Λ_A(1) under Haar
+  SO(2N). The prediction is the mean of Nθ₁/π over that slice. This needs no
+  arithmetic factor and no cut-off: the excision is the observed share of rank 2.
+- `ladder(n, size)`: matrices sorted by Λ(1) with the cumulative sum of the first
+  angle, so a slice mean is two lookups. N is N_eff = (log A_d − γ)/(2r₁) per twist
+  from the ratios work, interpolated linearly between integer sizes.
+- `euler(E, d, X)`: the partial Euler product P_X at the center, for ranking by
+  L/P_X (the hybrid Euler-Hadamard split of Gonek, Hughes and Keating).
+
+Results on the 5,053 odd-d twists with N_eff ≥ 1 (N_eff 2.64 to 5.33):
+
+- Ranked by L(E_d, 1), χ² over deciles is 1824; by L/P₃ it is 1420, and the lower
+  six deciles agree with the model within 0.015 (0.061 against 0.055 at the
+  bottom, 0.344 against 0.358 in the sixth). L/P_X with X from 3 to 30 gives the
+  same picture; X = 1000 over-divides (χ² 5722).
+- The top decile does not fit: 0.747 against 0.913, and SO(2N) gives 0.83 to 0.95 in
+  that slice for every N from 1 to 7, so it is not an N_eff problem.
+- The excised mean is 0.402 against the data's 0.365; plain SO(2N_eff) gives 0.369.
+- Residual x₁ − prediction still differs by Sha (−0.042 ± 0.003 with P₃), in the
+  direction of the top-decile excess where large Sha lives.
+
+`tate.py`: Tate's algorithm (Silverman, Advanced Topics IV.9.4) over Z, exact.
+Cubic classified by discriminant mod p plus a Taylor shift at each root (safe in
+characteristic 2 and 3); the I_n* loop alternates y and x quadratics with Cremona's
+mx/my bookkeeping; non-minimal models are divided by π and restarted. `sha.period`
+and `sha.tamagawa` now use it for every d, and `even_twists(..., even=True)` adds
+d ≡ 0 mod 4.
+
+- At 2, the twists of 11a3 are II* (4 ∥ d, u = 2, v₂(Δ) = 12) or II (8 | d, u = 4,
+  v₂(Δ) = 6), both with c₂ = 1, so Ω·√|d| doubles at 8 | d.
+- Conductor from Ogg equals 11d² for every fundamental |d| ≤ 3000. Known curves:
+  32a2 III c₂ = 2, 27a1 IV* c₃ = 3 (both confirmed by computing L(E, 1) and the
+  BSD quotient in a scratch script: 2.0000 and 3.0000). 14a1 twisted by χ₋₄ and χ₈
+  gives I₁₀* and I₁₄* at 2 with conductors 112 and 448.
+- BSD census for even d ≤ 30000: 2,792 even twists, 2,503 of rank 0, all quotients
+  integral, every |Sha| a square: 1 (856), 9 (515), 4 (407), 25 (263), 16 (192).
+  ∏c_p is now 1, 2, 4, 8 or 16: the 2-part of χ_d enters the root number.
+
+- Even-d zeros: 59 min on 14 processes. Sha ≥ 4 shifts x₁ by +0.330 ± 0.010 with |d|
+  fixed and +0.002 ± 0.011 (p = 0.84) with the value fixed too (52 against 272
+  twists); gaps likewise vanish. The conditional model gives χ² 517, same top-decile
+  excess (0.763 against 0.913). P₃ does nothing here since χ_d(2) = 0.
+
+Next: replace Λ(1) by the hybrid model's Z_X directly (characteristic polynomials
+of reduced size, as in the Gonek-Hughes-Keating moment conjecture) and see whether
+the top decile closes; the conditional law of the second zero.
