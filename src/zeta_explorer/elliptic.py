@@ -42,6 +42,11 @@ class Curve:
         return b2 * b2 - 24 * b4
 
     @property
+    def c6(self) -> int:
+        b2, b4, b6, _ = self.b
+        return -(b2**3) + 36 * b2 * b4 - 216 * b6
+
+    @property
     def discriminant(self) -> int:
         b2, b4, b6, b8 = self.b
         return -b2 * b2 * b8 - 8 * b4**3 - 27 * b6 * b6 + 9 * b2 * b4 * b6
