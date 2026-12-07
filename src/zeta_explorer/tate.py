@@ -102,7 +102,6 @@ class Local:
     c: int
     v: int
     scale: int
-    model: Curve
 
     @property
     def components(self) -> int:
@@ -121,23 +120,23 @@ def tate(E: Curve, p: int) -> Local:
 def _tate(E: Curve, p: int, scale: int) -> Local | Curve:
     vD = val(E.discriminant, p)
 
-    def done(kodaira: str, f: int, c: int, model: Curve) -> Local:
-        return Local(p, kodaira, f, c, vD, scale, model)
+    def done(kodaira: str, f: int, c: int) -> Local:
+        return Local(p, kodaira, f, c, vD, scale)
 
     if vD == 0:
-        return done("I0", 0, 1, E)
+        return done("I0", 0, 1)
     x0, y0 = _singular_point(E, p)
     E = change(E, r=x0, t=y0)
     b2, _, b6, b8 = E.b
     if b2 % p:
         split = _split(E.a1, -E.a2, p)
-        return done(f"I{vD}", 1, vD if split else 2 - vD % 2, E)
+        return done(f"I{vD}", 1, vD if split else 2 - vD % 2)
     if E.a6 % p**2:
-        return done("II", vD, 1, E)
+        return done("II", vD, 1)
     if b8 % p**3:
-        return done("III", vD - 1, 2, E)
+        return done("III", vD - 1, 2)
     if b6 % p**3:
-        return done("IV", vD - 2, 3 if _split(E.a3 // p, -E.a6 // p**2, p) else 1, E)
+        return done("IV", vD - 2, 3 if _split(E.a3 // p, -E.a6 // p**2, p) else 1)
     if p == 2:
         s, t = E.a2 % 2, 2 * (E.a6 // 4 % 2)
     else:
@@ -146,7 +145,7 @@ def _tate(E: Curve, p: int, scale: int) -> Local | Curve:
     E = change(E, s=s, t=t)
     kind, nroots, r = _cubic(E.a2 // p, E.a4 // p**2, E.a6 // p**3, p)
     if kind == 1:
-        return done("I0*", vD - 4, 1 + nroots, E)
+        return done("I0*", vD - 4, 1 + nroots)
     if kind == 2:
         E = change(E, r=r * p)
         mx = my = p * p
@@ -158,7 +157,7 @@ def _tate(E: Curve, p: int, scale: int) -> Local | Curve:
                 w = pow(E.a2 // p, -1, p)
                 double, k = _quadratic(E.a4 // (p * mx) * w, E.a6 // (mx * my) * w, p)
             if not double:
-                return done(f"I{n}*", vD - 4 - n, 4 if k else 2, E)
+                return done(f"I{n}*", vD - 4 - n, 4 if k else 2)
             if n % 2:
                 E = change(E, t=k * my)
                 my *= p
@@ -169,12 +168,12 @@ def _tate(E: Curve, p: int, scale: int) -> Local | Curve:
     E = change(E, r=r * p)
     double, k = _quadratic(E.a3 // p**2, -E.a6 // p**4, p)
     if not double:
-        return done("IV*", vD - 6, 3 if k else 1, E)
+        return done("IV*", vD - 6, 3 if k else 1)
     E = change(E, t=k * p**2)
     if E.a4 % p**4:
-        return done("III*", vD - 7, 2, E)
+        return done("III*", vD - 7, 2)
     if E.a6 % p**6:
-        return done("II*", vD - 8, 1, E)
+        return done("II*", vD - 8, 1)
     return change(E, u=p)
 
 
