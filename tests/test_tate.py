@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from zeta_explorer.characters import factor, is_fundamental
+from zeta_explorer.characters import factor, is_fundamental, kronecker
 from zeta_explorer.elliptic import Curve
 from zeta_explorer.tate import change, reduce, tate, twist, twist_reduction, val
 
@@ -97,3 +97,13 @@ def test_ogg_and_minimality_on_twists():
         for loc in R.locals:
             assert loc.components >= 1
         assert {p for p, _ in factor(abs(R.discriminant))} == {loc.p for loc in R.locals if loc.v}
+
+
+@pytest.mark.parametrize("d, N, kodaira", [(-4, 112, "I10*"), (8, 448, "I14*"), (-8, 448, "I14*"),
+                                           (-3, 126, "I6"), (5, 350, "I6")])
+def test_multiplicative_at_2_twisted(d, N, kodaira):
+    E14 = Curve(1, 0, 1, 4, -6)
+    R = reduce(twist(E14, d), [2, 3, 5, 7])
+    assert R.conductor == N
+    assert R.locals[0].kodaira == kodaira
+    assert (R.locals[-1].c == 3) == (kronecker(d, 7) == 1)
