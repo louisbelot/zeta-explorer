@@ -187,12 +187,15 @@ def compare(values: np.ndarray, labels: np.ndarray, keys: Sequence, draws: int =
     return Comparison(float(obs[0]), float(null.std()), float(p), used, na, nb)
 
 
+def stratum(d: int, per_octave: int = 2) -> tuple[int, int]:
+    return int(np.sign(d)), math.floor(per_octave * math.log2(abs(d)))
+
+
 def strata(tw: Sequence[Twist], per_octave: int = 2,
            by_value: bool = True) -> list[tuple]:
     out = []
     for t in tw:
-        b = math.floor(per_octave * math.log2(abs(t.d)))
-        key = (int(np.sign(t.d)), b)
+        key = stratum(t.d, per_octave)
         out.append(key + (t.bsd.n,) if by_value else key)
     return out
 
