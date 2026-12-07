@@ -7,9 +7,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from zeta_explorer.characters import factor, is_fundamental, kronecker
+from zeta_explorer.characters import is_fundamental
 from zeta_explorer.elliptic import Curve, EllipticL, central, low_zeros
 from zeta_explorer.explicit import primes
+from zeta_explorer.tate import twist_reduction
 
 
 def agm(a: float, b: float) -> float:
@@ -29,35 +30,12 @@ def real_period(c4: int, c6: int) -> float:
 
 
 def period(L: EllipticL) -> float:
-    d = L.d
-    if d % 2 == 0:
-        raise ValueError("odd d only, the twist must stay minimal at 2")
-    return real_period(L.E.c4 * d * d, L.E.c6 * d**3)
-
-
-def _valuation(n: int, p: int) -> int:
-    v = 0
-    while n % p == 0:
-        n //= p
-        v += 1
-    return v
+    R = twist_reduction(L.E, L.d)
+    return real_period(R.c4, R.c6)
 
 
 def tamagawa(L: EllipticL) -> int:
-    E, d = L.E, L.d
-    if d % 2 == 0:
-        raise ValueError("odd d only")
-    b2, b4, b6, _ = E.b
-    c = 1
-    for p, _ in factor(abs(d)):
-        x = np.arange(p, dtype=np.int64)
-        f = (((4 * x + b2) % p * x + 2 * b4) % p * x + b6) % p
-        c *= 1 + int(np.count_nonzero(f == 0))
-    for p in E.bad_primes:
-        n = _valuation(E.discriminant, p)
-        split = E.ap(p) * kronecker(d, p) == 1
-        c *= n if split else 2 - n % 2
-    return c
+    return twist_reduction(L.E, L.d).tamagawa
 
 
 def torsion_bound(L: EllipticL, P: int = 400) -> int:
@@ -100,12 +78,12 @@ def bsd(L: EllipticL, torsion: int | None = None, tol: float = 1e-6) -> Bsd:
     return Bsd(L.d, value, omega, c, torsion, round(s))
 
 
-def even_twists(E: Curve, X: int, lo: int = 3) -> list[EllipticL]:
+def even_twists(E: Curve, X: int, lo: int = 3, even: bool = False) -> list[EllipticL]:
     N = E.conductor
     out = []
-    for m in range(lo | 1, X + 1, 2):
+    for m in range(lo, X + 1):
         for d in (m, -m):
-            if d % 4 == 1 and math.gcd(d, N) == 1 and is_fundamental(d):
+            if (d % 2 or even) and math.gcd(d, N) == 1 and is_fundamental(d):
                 L = EllipticL(E, d)
                 if L.root_number == 1:
                     out.append(L)
@@ -134,9 +112,9 @@ def _job(args: tuple[EllipticL, float]) -> Twist | None:
     return Twist(b, low_zeros(L, x_max).x)
 
 
-def family(E: Curve, X: int, lo: int = 5, x_max: float = 3.0,
-           workers: int = 8) -> list[Twist]:
-    Ls = sorted(even_twists(E, X, lo), key=lambda L: -abs(L.d))
+def family(E: Curve, X: int, lo: int = 5, x_max: float = 3.0, workers: int = 8,
+           even: bool = False) -> list[Twist]:
+    Ls = sorted(even_twists(E, X, lo, even), key=lambda L: -abs(L.d))
     with ProcessPoolExecutor(workers) as pool:
         out = pool.map(_job, [(L, x_max) for L in Ls], chunksize=4)
         return sorted((t for t in out if t is not None), key=lambda t: abs(t.d))

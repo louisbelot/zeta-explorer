@@ -84,9 +84,40 @@ def test_tamagawa_counts_split_multiplicative():
         assert (tamagawa(L) % 5 == 0) == split
 
 
-def test_even_d_refused():
-    with pytest.raises(ValueError, match="odd"):
-        period(EllipticL(E11, 8))
+def test_even_d_periods():
+    omega = period(EllipticL(E11))
+    for d in (12, 28, 60, 1228):
+        assert period(EllipticL(E11, d)) * math.sqrt(d) == pytest.approx(omega, rel=1e-12)
+    for d in (8, 24, 40, 56):
+        assert period(EllipticL(E11, d)) * math.sqrt(d) == pytest.approx(2 * omega, rel=1e-12)
+    ref = period(EllipticL(E11, -3)) * math.sqrt(3)
+    for d, k in ((-4, 1), (-20, 1), (-8, 2), (-24, 2)):
+        assert period(EllipticL(E11, d)) * math.sqrt(-d) == pytest.approx(k * ref, rel=1e-12)
+
+
+def test_even_twists_listed_on_request():
+    odd = {L.d for L in even_twists(E11, 60)}
+    both = {L.d for L in even_twists(E11, 60, even=True)}
+    assert odd == {d for d in both if d % 2}
+    assert {-4, 12, 56, -56, 60} <= both
+
+
+def test_sha_is_a_square_for_even_d():
+    bs = [bsd(L) for L in even_twists(E11, 1500, even=True) if L.d % 2 == 0]
+    shas = [b.sha for b in bs if b.sha is not None]
+    assert len(shas) > 80
+    assert all(math.isqrt(s) ** 2 == s for s in shas)
+    assert {1, 4, 9} <= set(shas)
+    assert {b.tamagawa for b in bs if b.sha is not None} >= {1, 2, 4}
+
+
+def test_even_d_isogeny_invariant():
+    for L in even_twists(E11, 400, even=True):
+        if L.d % 2 == 0:
+            a, b = bsd(L), bsd(EllipticL(E11A1, L.d))
+            if a.sha is not None:
+                assert a.sha * a.omega * a.tamagawa == pytest.approx(
+                    b.sha * b.omega * b.tamagawa, rel=1e-9)
 
 
 def test_odd_sign_refused():
