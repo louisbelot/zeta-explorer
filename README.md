@@ -2264,6 +2264,91 @@ exact(PrimeTable.build(L, 1 << 22), L, h, 2)   # [1.77615, 1.85326]
 so_sums(h, -1, 2)                              # [1.66746, 1.74209]
 ```
 
+### Sha and the low zeros, at a fixed central value
+
+![First zero of the even twists of 11a3 against L(E_d, 1)·√|d|, split by |Sha|, and the stratified differences with and without fixing the central value](docs/sha.png)
+
+Wachs (arXiv:2603.04604) reports that curves with |Sha| ≥ 4 have their first zero
+higher and their next zeros closer together than curves with |Sha| = 1, at a fixed
+L-value. A quadratic twist family is a clean place to test that, because BSD pins
+the central value down exactly. For a rank 0 twist E_d of 11a3,
+
+L(E_d, 1) = |Sha(E_d)| · ∏ c_p · Ω(E_d) / |E_d(Q)_tors|²,
+
+and every factor on the right can be computed independently of L. `sha.py` does it
+for the odd fundamental discriminants d ≡ 1 mod 4 (so the twisted model stays
+minimal at 2):
+
+- Ω(E_d) from the AGM on the roots of 4x³ − (c₄d²/12)x − c₆d³/216, with Cremona and
+  Thongjunthug's start values when the discriminant is negative (every twist of
+  11a3 has Δ < 0).
+- c_p = 1 + #{roots of 4x³ + b₂x² + 2b₄x + b₆ mod p} at each p | d, where E_d is
+  additive of type I₀*. At the multiplicative primes of E the twist keeps I_n, and
+  c_p is n when χ_d(p)a_p = 1 (split) and 1 or 2 otherwise.
+- The torsion from the gcd of #E_d(F_p) = p + 1 − χ_d(p)a_p. It is 1 for every
+  twist here; for the curve itself the gcd is only a bound (11a2 has none, 11a3
+  has 5), so `bsd` then asks for it.
+
+L(E_d, 1) comes from `elliptic.central`, and `bsd` refuses any twist where the
+quotient is not an integer to 10⁻⁶.
+
+Over the 5,558 even twists with odd |d| ≤ 30000, 5,057 have L(E_d, 1) ≠ 0, and |Sha| is a
+perfect square in every one of them: 1 (1,703 twists), 9 (987), 4 (663), 25 (622),
+up to 1,521 = 39² at the far end. Nothing in the code knows about squares. The Waldspurger
+value n = |Sha| · ∏ c_p = L(E_d, 1)·√|d| / κ_± is a square too, where
+κ_± = Ω(E_d)·√|d| is one constant per sign (6.3460 for d > 0, 2.9176 for d < 0), and so the
+Tamagawa product is always 1, 4 or 16: c_p = 2 means the cubic has one root mod p,
+which happens exactly when (−11/p) = −1, and an even sign forces an even number of
+such primes.
+
+Then the zeros: the three to five unfolded zeros below 4, x_j = γ_j log(A)/π of each of
+the 5,056 twists with 5 ≤ |d| ≤ 30000 (d = −3 has too small a conductor for
+`low_zeros`), 110 minutes on 14 processes. The comparison is a stratified permutation
+test: inside each stratum the mean of |Sha| ≥ 4 minus the mean of |Sha| < 4, weighted
+by n_a n_b / (n_a + n_b), against 4,000 relabelings within the strata.
+
+| statistic | strata: sign, half-octave of \|d\| | strata: also n = L(E_d, 1)·√\|d\|/κ_± |
+|---|---|---|
+| x₁ | +0.290 ± 0.007 (z = 44) | +0.001 ± 0.020 (p = 0.95) |
+| x₂ − x₁ | −0.190 ± 0.011 (z = −17) | −0.000 ± 0.051 (p = 1.0) |
+| x₃ − x₂ | −0.011 ± 0.013 (p = 0.42) | −0.005 ± 0.063 (p = 0.93) |
+
+With only the conductor fixed, the effect Wachs describes is there and very large:
+the first zero sits 0.29 higher and the first gap is 0.19 shorter. Once the central
+value is fixed as well it is gone, and the 2σ band excludes any |Sha| shift larger
+than 0.04 in x₁, a seventh of the raw effect. The left panel shows why. The first
+zero rises steadily with L(E_d, 1)·√|d| (from −0.25 to +0.36 around the stratum
+mean), and |Sha| ≥ 4 simply lives at larger central values. Where both groups share
+a value, at n = 16 (|Sha| = 1 with ∏ c_p = 16 against |Sha| = 4 or 16, the points
+near 47 and 102 for the two signs), they sit on the same curve. This is what the excised orthogonal model
+predicts: the low zeros respond to the value of the characteristic polynomial at 1,
+not to how BSD splits that value into Sha and local factors.
+
+The fixed-value test has less data, since only 46 twists with |Sha| = 1 share a
+stratum with a larger Sha. The |Sha| ≥ 16 split gives the same answer: +0.283 ± 0.007
+in x₁ with |d| fixed, +0.006 ± 0.035 (p = 0.87) with the value fixed.
+
+Checks (28 tests in `test_sha`, one in `test_plot`):
+
+- Ω against LMFDB for 11a3 (6.3460465213977671), 11a1 and 37a1 (Δ > 0, two real
+  components) to 10⁻¹³, and the AGM against Gauss's constant M(1, √2).
+- Ω(E_d)·√d = Ω(E) for d > 0, and Ω(E_d)·√|d| constant over d < 0.
+- BSD for 11a3 and 11a1 themselves: |Sha| = 1, with L(E, 1) = 0.2538418608559107.
+- Isogeny invariance: twists of 11a3 and 11a1 have different periods (ratio 1 or 5)
+  and different c₁₁, and |Sha|·Ω·∏ c_p agrees to 10⁻⁹ in every one.
+- The rank 2 twists d = −47 and −103 get no Sha and a double zero at the center.
+- The permutation test finds a planted shift, gives a mean p near 1/2 under the null,
+  and loses a confounder once it is stratified on.
+
+```python
+from zeta_explorer.elliptic import Curve, EllipticL
+from zeta_explorer.sha import bsd
+
+bsd(EllipticL(Curve(0, -1, 1, 0, 0), -67))
+# Bsd(d=-67, value=3.2080106791641763, omega=0.35644563101824195, tamagawa=1,
+#     torsion=1, sha=9)
+```
+
 ### Twists over F_q(t), where the matrix is literal
 
 ![Lowest eigenangle of the rank 0 even twists of the Legendre curve over F_7(t), the central values, and the KS distance as q grows](docs/funcfield.png)

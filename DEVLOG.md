@@ -3293,3 +3293,62 @@ Design notes:
 
 Next: the three-level ratios formula, which would explain the S₃ gap and close the
 first-zero Bonferroni band; certified zeros for the higher-weight twists.
+
+## 2026-12-06: Sha and the low zeros at a fixed central value
+
+Built `sha.py`: the full BSD quotient for the even quadratic twists of 11a3 with odd
+d, and a stratified permutation test of Wachs's claim (arXiv:2603.04604) that
+|Sha| ≥ 4 moves the low zeros at a fixed L-value.
+
+- `real_period(c4, c6)`: the AGM on the roots of 4x³ − g₂x − g₃. Δ > 0 gives two
+  components and 2π/M(√(e₁ − e₃), √(e₁ − e₂)); Δ < 0 uses Cremona and Thongjunthug's
+  π/M(Re a₀, |a₀|) with a₀ = √(e₁ − e₃), Im e₃ < 0. `period(L)` twists c₄, c₆ by d², d³,
+  which stays minimal for d ≡ 1 mod 4 (unramified at 2, v_p(Δ) = 6 at p | d).
+- `tamagawa`: I₀* at p | d, so c_p = 1 + #roots of the 2-division cubic mod p. At
+  the multiplicative primes the twist keeps I_n and is split when χ_d(p)a_p = 1.
+- `torsion_bound`: gcd of p + 1 − χ_d(p)a_p over good p ≤ 400. Only trusted when it
+  is 1; 11a2 and 11a3 share point counts but not torsion, so `bsd` asks otherwise.
+- `bsd`: L(E_d, 1) from `elliptic.central`, raises if the quotient misses an integer
+  by more than 10⁻⁶. `Bsd.n = |Sha|·∏c_p` is L(E_d, 1)·√|d| divided by a constant
+  per sign.
+- `family`: zeros below x = 4 for every rank 0 even twist with 5 ≤ |d| ≤ X, largest
+  |d| first so the pool does not end on one slow task. d = −3 is too small for
+  `elliptic.t_of_x`.
+- `compare`: weighted (n_a n_b / m) difference of means inside each stratum, null
+  from per-stratum relabeling (argsort of uniforms, vectorized over draws), p from
+  |D*| ≥ |D|. `sha_test` builds strata (sign, half-octave of |d|) with or without n.
+- `profile`: x₁ minus its (sign, |d|) stratum mean, grouped by (sign, n) cells of at
+  least 20 twists, against L(E_d, 1)·√|d|. `plot.plot_sha` draws it with the test
+  results, rendered to `docs/sha.png`.
+
+Checks (28 tests in test_sha, 1 in test_plot):
+
+- Ω for 11a3, 11a1, 37a1 against LMFDB to 1e-13; M(1, √2) to 1e-15.
+- Ω(E_d)√d = Ω(E) for d > 0; Ω(E_d)√|d| constant for d < 0 (2.9176332...).
+- BSD for 11a3 and 11a1 (torsion 5, c₁₁ = 1 and 5): |Sha| = 1.
+- Isogeny: the twists of 11a1 and 11a3 have period ratio 1 (d < 0) or 5 (d > 0,
+  where 11 splits and c₁₁ is 5 for 11a1), and |Sha|·Ω·∏c_p agrees to 1e-9.
+- Every Sha a square to |d| ≤ 1200, rank 2 twists −47 and −103 return no Sha.
+- Permutation test: finds a planted 0.4 shift, mean p in (0.3, 0.7) under the null,
+  confounded labels significant pooled and not once stratified.
+
+Results:
+
+- 5,558 even twists with odd |d| ≤ 30000, 5,057 of rank 0 (BSD census 200 s). |Sha|
+  is a square in all 5,057: 1 (1,703), 9 (987), 4 (663), 25 (622), 49 (270), largest
+  1,521. ∏c_p is 1, 4 or 16, never 2 or 8: one root mod p happens exactly when
+  (−11/p) = −1, the root number of E_d is ∏_{p|d}(−11/p), so an even sign pairs them.
+- Zeros for 5,056 twists took 110 min on 14 processes (Chebyshev interpolation of Z
+  dominates; ~40 s per twist at |d| = 30000 on a loaded machine).
+- |Sha| ≥ 4 against |Sha| < 4 with |d| fixed: x₁ +0.290 ± 0.007, x₂ − x₁ −0.190 ±
+  0.011, x₃ − x₂ −0.011 ± 0.013. With n fixed too: +0.001 ± 0.020 (p = 0.95), −0.000 ±
+  0.051, −0.005 ± 0.063. The |Sha| ≥ 16 split: +0.283 ± 0.007 against +0.006 ± 0.035.
+- So the shift is the central value. x₁ rises from −0.25 to +0.36 around its stratum
+  mean as L(E_d, 1)·√|d| goes from 3 to 1,200, and the Sha groups lie on one curve
+  where they overlap (n = 16, both signs).
+- The fixed-value side rests on 46 twists with |Sha| = 1 and ∏c_p = 16; it rules out a
+  Sha effect above 0.04 in x₁.
+
+Next: even d (Tate's algorithm at 2, the −4, ±8 twists), and the same test against
+the excised orthogonal model's conditional first-zero law at a given |Λ(1)|, so the
+x₁ curve in the left panel gets a prediction instead of only a comparison.
