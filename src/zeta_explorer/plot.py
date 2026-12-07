@@ -64,6 +64,7 @@ if TYPE_CHECKING:
     from zeta_explorer.bklpr import OddSha
     from zeta_explorer.brauer import Slice
     from zeta_explorer.bsd import Excision
+    from zeta_explorer.conditional import Binned
     from zeta_explorer.selmer import Law
     from zeta_explorer.symfamily import Family as SymFamily
 
@@ -3116,6 +3117,44 @@ def plot_sha(prof: dict, comps: dict, big: int = 4) -> Figure:
     bx.set_xlabel(f"mean difference, |Sha| ≥ {big} minus |Sha| < {big}", color=INK)
     bx.set_title("stratified differences, ±2 s.e. from permutations", color=INK, fontsize=11,
                  loc="left")
+    for a in (ax, bx):
+        _style(a)
+        a.set_facecolor(SURFACE)
+    fig.tight_layout()
+    return fig
+
+
+def plot_conditional(pct: dict[str, Binned], cells: Binned, flat: float) -> Figure:
+    import matplotlib.pyplot as plt
+
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(12.4, 4.6), facecolor=SURFACE)
+    model = next(iter(pct.values()))
+    ax.plot(model.at, model.model, color=INK_SECONDARY, linewidth=1.4,
+            label="SO(2N_eff), mean x₁ in the same Λ(1) slice")
+    ax.axhline(flat, color=INK_SECONDARY, linewidth=0.9, linestyle=":",
+               label="SO(2N_eff), unconditional")
+    for (name, b), color in zip(pct.items(), (SERIES, ACCENT), strict=True):
+        ax.errorbar(b.at, b.data, yerr=2 * b.se, fmt="o", color=color, markersize=5,
+                     capsize=2.5, linewidth=1.1, label=name)
+    ax.set_xlim(0, 1)
+    ax.set_xlabel("percentile of the central value in its stratum, rank 2 twists at the bottom",
+                  color=INK)
+    ax.set_ylabel("mean first zero x₁", color=INK)
+    ax.set_title("first zero by central value percentile, ±2 s.e.", color=INK, fontsize=11,
+                 loc="left")
+    ax.legend(frameon=True, facecolor=SURFACE, edgecolor=GRID, fontsize=8,
+              labelcolor=INK_SECONDARY, loc="upper left")
+    bx.errorbar(cells.at, cells.data, yerr=2 * cells.se, fmt="o", color=ACCENT, markersize=5,
+                capsize=2.5, linewidth=1.1, label="twists of 11a3, one (sign, n) cell each")
+    bx.plot(cells.at, cells.model, color=INK_SECONDARY, linewidth=1.4,
+            label="SO(2N_eff) at each twist's slice")
+    bx.axhline(0, color=INK_SECONDARY, linewidth=0.9, linestyle=":")
+    bx.set_xscale("log")
+    bx.set_xlabel("L(E_d, 1)·√|d|", color=INK)
+    bx.set_ylabel("x₁ minus its mean at the same sign and |d|", color=INK)
+    bx.set_title("the same against the central value", color=INK, fontsize=11, loc="left")
+    bx.legend(frameon=True, facecolor=SURFACE, edgecolor=GRID, fontsize=8,
+              labelcolor=INK_SECONDARY, loc="upper left")
     for a in (ax, bx):
         _style(a)
         a.set_facecolor(SURFACE)
