@@ -53,22 +53,31 @@ def fft_size(n: int) -> int:
 class BandSum:
     def __init__(self, a: ArrayLike, u_lo: float, u_hi: float, oversample: float = 2.0,
                  tol: float = 1e-12):
+        a = np.asarray(a, dtype=complex)
+        self._grid(len(a), u_lo, u_hi, oversample, tol)
+        self.log_n = np.log(np.arange(1, len(a) + 1, dtype=float))
+        j = np.arange(-self.m // 2, self.m // 2)
+        F = nufft(self.delta * self.log_n, a, self.m, tol / 10)
+        self.samples = F * np.exp(1j * self.beta * self.delta * j)
+
+    @classmethod
+    def empty(cls, n: int, u_lo: float, u_hi: float, oversample: float = 2.0,
+              tol: float = 1e-12) -> BandSum:
+        out = cls.__new__(cls)
+        out._grid(n, u_lo, u_hi, oversample, tol)
+        return out
+
+    def _grid(self, n: int, u_lo: float, u_hi: float, oversample: float, tol: float) -> None:
         if oversample <= 1:
             raise ValueError("oversample must exceed 1")
-        a = np.asarray(a, dtype=complex)
-        n = len(a)
         self.u_lo, self.u_hi = u_lo, u_hi
-        self.log_n = np.log(np.arange(1, n + 1, dtype=float))
         self.beta = math.log(n) / 2
         alpha = oversample * self.beta
         self.delta = math.pi / alpha
         self.taps = math.ceil(2 * math.log(1 / tol) / (math.pi * (1 - 1 / oversample)))
         self.eps2 = (alpha - self.beta) / (self.taps * self.delta)
-        half = math.ceil(max(-u_lo, u_hi) / self.delta) + self.taps + 1
-        self.m = 2 * fft_size(half)
-        j = np.arange(-self.m // 2, self.m // 2)
-        F = nufft(self.delta * self.log_n, a, self.m, tol / 10)
-        self.samples = F * np.exp(1j * self.beta * self.delta * j)
+        self.half = math.ceil(max(-u_lo, u_hi) / self.delta) + self.taps + 1
+        self.m = 2 * fft_size(self.half)
 
     def __call__(self, u: ArrayLike) -> np.ndarray:
         u = np.atleast_1d(np.asarray(u, dtype=float))
@@ -196,15 +205,19 @@ class ZWindow:
         return self.theta_offset(u) / math.pi
 
     def gram(self, ns: ArrayLike, tol: float = 1e-13) -> np.ndarray:
-        ns = np.asarray(ns)
-        target = (ns - self.n_ref) * math.pi
-        u = (target - self.theta_base) / theta_prime(self.t0)
-        for _ in range(50):
-            du = (self.theta_offset(u) - target) / theta_prime(self.t0 + u)
-            u -= du
-            if np.all(np.abs(du) < tol * max(1.0, float(np.max(np.abs(u))))):
-                return u
-        raise RuntimeError("Newton didn't converge for some Gram points")
+        return gram_offsets(self.t0, self.n_ref, self.theta_base, ns, tol)
+
+
+def gram_offsets(t0: float, n_ref: int, base: float, ns: ArrayLike,
+                 tol: float = 1e-13) -> np.ndarray:
+    target = (np.asarray(ns) - n_ref) * math.pi
+    u = (target - base) / theta_prime(t0)
+    for _ in range(50):
+        du = (theta_shift(t0, base, u) - target) / theta_prime(t0 + u)
+        u -= du
+        if np.all(np.abs(du) < tol * max(1.0, float(np.max(np.abs(u))))):
+            return u
+    raise RuntimeError("Newton didn't converge for some Gram points")
 
 
 def zeros_fast(
