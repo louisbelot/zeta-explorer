@@ -26,7 +26,7 @@ def z_values(ts: ArrayLike) -> np.ndarray:
 
 
 def good_gram(z_at_gram: np.ndarray, n0: int = 0) -> np.ndarray:
-    sign = np.where((n0 + np.arange(len(z_at_gram))) % 2 == 0, 1.0, -1.0)
+    sign = np.where((n0 % 2 + np.arange(len(z_at_gram))) % 2 == 0, 1.0, -1.0)
     return sign * z_at_gram > 0
 
 
