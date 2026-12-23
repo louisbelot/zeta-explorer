@@ -8,7 +8,7 @@
   C0 correction with its removable singularities handled, Z(t) from the
   Riemann-Siegel main sum + C0, and mpmath wrappers for reference values.
 - `zeros.py`: sign-change scan + Illinois refinement, and Gram points via Newton.
-- `plot.py`: Z(t) with zeros marked; rendered to `docs/z_function.png`.
+- `plot.py`: Z(t) with zeros marked; rendered to `docs/img/z_function.png`.
 
 Checks:
 
@@ -954,7 +954,7 @@ Built:
   the multi-evaluation windows, Haar unitaries and the exact maximum of their
   characteristic polynomials (Newton on each gap between eigenangles), and the
   window average of the small-prime sum with its variance and a sampler.
-- Two charts: `docs/jensen.png` and `docs/maxima.png`.
+- Two charts: `docs/img/jensen.png` and `docs/img/maxima.png`.
 
 Checks:
 
@@ -1022,7 +1022,7 @@ Built:
   certified signs, a JSON proof log, and a complex Krawczyk test for zeros of f
   using Arb's Hurwitz zeta power series for f and f′.
 - `lfunction.arg_change` now takes any function, so the box count is shared.
-- Chart: `docs/davenport.png`.
+- Chart: `docs/img/davenport.png`.
 
 Checks:
 
@@ -1088,7 +1088,7 @@ Built:
   sides, so the block is proved complete and correctly numbered.
 - `characters.reduced_forms` (class_number now counts it) and
   `certified.gram_block` with a Gram offset, both shared with the new modules.
-- Charts: `docs/delta.png`, `docs/dedekind.png`.
+- Charts: `docs/img/delta.png`, `docs/img/dedekind.png`.
 
 Checks:
 
@@ -1156,7 +1156,7 @@ Built:
   bracketed secant step on Z per zero, refusing any zero without a sign change
   within 10⁻⁷), and `crossing`, which puts it together and prints the x interval
   rounded outward.
-- Charts: `docs/mertens.png`, `docs/skewes.png`.
+- Charts: `docs/img/mertens.png`, `docs/img/skewes.png`.
 
 Checks:
 
@@ -1238,7 +1238,7 @@ Built:
   order its remainder drops below 1e−16, one band-limited sum per order.
 - `multieval.BandSum`, `log_phases`, `theta_reference` and `theta_shift`, pulled
   out of `ZWindow` so both windows share them. ZWindow's tests are unchanged.
-- `plot_effective` and docs/effective.png.
+- `plot_effective` and docs/img/effective.png.
 
 Checks:
 
@@ -1383,7 +1383,7 @@ conjecture, which is where the first zero should get its narrowness from.
   rational critical values of L(sym² Δ, s).
 - `mellin.py`: every Z(t) on [0, T] from one FFT per window, after Booker's FFT
   method. `MellinLine(L, T).zeros()` replaces a scan of pointwise evaluations.
-- `plot_sympower`, rendered to `docs/sympower.png`.
+- `plot_sympower`, rendered to `docs/img/sympower.png`.
 
 Checks:
 
@@ -1448,7 +1448,7 @@ Iwaniec, Luo and Sarnak.
 - `ranktwo.py`: collect the rank 2 even twists of a curve, their low zeros and
   leading coefficients, compare them with the three models, and scan an excision
   on Λ''(1)/2 with a two-sample KS test.
-- `plot.plot_rank_two` and docs/rank_two.png.
+- `plot.plot_rank_two` and docs/img/rank_two.png.
 
 Checks:
 
@@ -1519,7 +1519,7 @@ Built:
   bounds on |∂f/∂z| and |∂f/∂t| over a box, the error bound e_A + e_B + e_C,0, the
   mesh, and `verify`, which walks t from 0 to 0.2 checking Rouché's condition and
   the winding number at each step. `left_edge` feeds the zero-free region.
-- `plot.plot_barrier` and docs/barrier.png.
+- `plot.plot_barrier` and docs/img/barrier.png.
 
 Checks:
 
@@ -1602,7 +1602,7 @@ Built:
   `central_k`, `lowest` and `compare` set the families against SO(N), the excised
   SO(N) and O⁻(N).
 - `rmt.o_minus_angles`: Haar O⁻(2n) with the forced ±1 removed.
-- `plot.plot_funcfield` and docs/funcfield.png.
+- `plot.plot_funcfield` and docs/img/funcfield.png.
 
 Checks:
 
@@ -1675,7 +1675,7 @@ Built:
   stored zeros) and `predicted` (gamma side minus the finite prime sum) for any rule
   giving the family means of λ_f(p^(2j)): Sato-Tate/Petersson diagonal, Plancherel,
   exact Eichler-Selberg traces, exact Petersson.
-- `plot.plot_symfamily` and docs/symfamily.png.
+- `plot.plot_symfamily` and docs/img/symfamily.png.
 
 Checks:
 
@@ -1753,7 +1753,7 @@ Built:
   per batch of points. `spin` gives e^(i(φ + u log v)) at full precision: log v as
   a head on a 2⁻¹⁶ grid plus a tail, u rounded to the same grid so the head product
   is exact, Cody-Waite reduction with a 34-bit 2π, one cos/sin pair.
-- `blfi.compare` and `plot.plot_blfi` with docs/blfi.png: ⌊T^(1/4)⌋ points in
+- `blfi.compare` and `plot.plot_blfi` with docs/img/blfi.png: ⌊T^(1/4)⌋ points in
   [T, T + T^(1/4)] for T = 10⁶ to 10¹³, direct sum against BLFI against the NUFFT
   window.
 - `web/js/elliptic.js`: semistable curves from a-invariants (BigInt discriminant),
@@ -1841,7 +1841,7 @@ Built:
   the gcd of point counts. `arith` puts it together with BSD and returns |Sha| for the
   rank 0 twists. `excise` and `ks_mix` compare the lowest eigenangles with SO(N)
   conditioned on a different floor for each twist.
-- `plot.plot_bsd` and docs/bsd.png.
+- `plot.plot_bsd` and docs/img/bsd.png.
 
 Checks:
 
@@ -1999,7 +1999,7 @@ Built:
   patterns, the Euler product with the ζ_A(1 + α_i + α_j) pulled out, and the value at
   α = 0 as the mean over a circle α = t·(1, ..., k) at 60 digits. `arithmetic_factor`
   is the remaining product at 0.
-- `plot.plot_florea` and docs/florea.png.
+- `plot.plot_florea` and docs/img/florea.png.
 
 Checks:
 
@@ -2075,7 +2075,7 @@ Built:
 - `sym2_sums`, `sym2_degree`, `sym2_lpoly`: L(u, sym² E) over F_q(t) from point
   counts, for curves whose bad fibers are all I_n or I_n*.
 - `rmt_trace(dim, det, n)`: ∫ Tr Uⁿ over SO and O⁻ in even and odd dimension.
-- `density_gap`, `plot.plot_onelevel`, docs/onelevel.png.
+- `density_gap`, `plot.plot_onelevel`, docs/img/onelevel.png.
 - `gf.minimal_polys` returns the roots together with their minimal polynomials;
   `hypermoments.irreducibles` is now a sort of it.
 
@@ -2158,7 +2158,7 @@ Built:
   every x. The first exact run at n = 6 over F_7 was still on that step after
   several minutes; with the lookup the whole N = 3, n = 6 run takes 11 s.
 - `gf.evaluate` evaluates many polynomials at many field elements, shared by the
-  quadratic and cubic character sums. `plot.plot_cubic`, docs/cubic.png.
+  quadratic and cubic character sums. `plot.plot_cubic`, docs/img/cubic.png.
 
 Checks:
 
@@ -2232,7 +2232,7 @@ Built:
   existing cubic normalization; `newton` and `logderiv` work over either ring.
 - `funcfield.j1728_traces`: a_x for y² = x³ + cx from one correlation, used by
   `traces` and so by `lpoly` for every j = 1728 curve.
-- `plot.plot_cm`, docs/cm.png.
+- `plot.plot_cm`, docs/img/cm.png.
 
 Checks:
 
@@ -2298,7 +2298,7 @@ Built:
   [−T, T], `certify` adds Turing's method with Booker's bound for χ and χ̄ on
   [T, T + 10], and `Certificate.count` gives the certified N(T, χ).
 - `selfdual.turing_bound(q, mu, t1, t2)`, the Booker bound without a SelfDual.
-- `plot.plot_siegel`, `plot.plot_bmor`, docs/siegel.png and docs/lzeros.png.
+- `plot.plot_siegel`, `plot.plot_bmor`, docs/img/siegel.png and docs/img/lzeros.png.
 
 Checks:
 
@@ -2371,7 +2371,7 @@ Roditty-Gershon.
   q^(−d); `recipe` takes the limit of the four shifted terms in closed form,
   (N + 1)H₁ − 2∂ₓH₁ + ε₀((N + 1)H_M − 2∂ₓH_M), with complex-step derivatives.
   `root_number` checks ε_D = ε₀χ_D(M) on every twist.
-- `plot.plot_bfkrg`, docs/bfkrg.png.
+- `plot.plot_bfkrg`, docs/img/bfkrg.png.
 
 Checks:
 
@@ -2417,7 +2417,7 @@ for the rank 1 odd twists with heights from Shioda's formula.
   the minimal point is a generator and reads |Sha| off BSD.
 - `brauer.py`: |Sha| · Reg = L* q^(χ−1) |tors|² / τ for every twist and the ratio
   BS = log(|Sha| Reg) / log H, scanned over whole families.
-- `plot.plot_brauer`, docs/brauer.png.
+- `plot.plot_brauer`, docs/img/brauer.png.
 
 Checks:
 
@@ -2474,7 +2474,7 @@ of the odd twists from the ratios conjecture.
   determinants, a search over one Selmer class per coset of δ(E[2]), greedy successive
   minima, Lagrange-style reduction, and `solve`, which proves the basis and reads |Sha|
   off BSD for ranks 1 to 3.
-- `plot.plot_lattices`, docs/lattices.png.
+- `plot.plot_lattices`, docs/img/lattices.png.
 
 Checks:
 
@@ -2532,7 +2532,7 @@ the two-level density of the odd twists from the ratios conjecture.
   `heights.box_points` is the old search, `heights.search_size` counts both, and
   `heights.points` takes the box unless it has more than four times as many
   candidates.
-- `plot.plot_search`, docs/search.png.
+- `plot.plot_search`, docs/img/search.png.
 - `web/js/funcfield.js` and `web/js/twists.js`: the Legendre twists over F_q(t) in
   the browser, with L-polynomials, eigenangles, Kodaira fibers, Tamagawa numbers and
   |Sha| · Reg for one twist and rank counts with the |Sha| distribution for the whole
@@ -2912,7 +2912,7 @@ What got built:
 - `zubrilina.density(k, y, prime=True)` and `zubrilina.murmuration(..., prime=True)`:
   α = 2πA with A Artin's constant, β = 2π, γ = 12 and
   ν(r) = Π_(q | r) q(q − 1)/(q² − q − 1).
-- `plot.plot_prime_levels` and docs/prime_level.png.
+- `plot.plot_prime_levels` and docs/img/prime_level.png.
 - python-flint moved from the optional extras into the core dependencies, since the
   murmuration code now needs it.
 
@@ -2970,7 +2970,7 @@ Built:
 - `number_variance` integrates any R₂ on a grid; `gue_number_variance` is the closed form.
 - `cue_spacing(s, N)` (Fredholm determinant of the CUE kernel) and `spacing_correction`,
   the 1/N² term of CUE against GUE by Richardson extrapolation from N = 40 and 80.
-- `plot_bogomolny` and docs/bogomolny.png. The web page's statistics section now draws the
+- `plot_bogomolny` and docs/img/bogomolny.png. The web page's statistics section now draws the
   Bogomolny-Keating curve on the pair correlation and a new chart of the residual from
   2,000,000 zeros with error bars; `site.py` computes it (62 s for the whole build).
 
@@ -3038,7 +3038,7 @@ Built:
 - `spacing_correction(s, beta=1.0)` is the second s-derivative of a Chebyshev interpolant
   of that slope. At β = 1 it is the CUE 1/N² term and replaces yesterday's Richardson
   extrapolation (they agree to 6e-6). `rz_spacing(s, t)` = p_GUE + r_β/N².
-- `plot_kernel_spacing` and docs/kernel.png. The web page's statistics section has a new
+- `plot_kernel_spacing` and docs/img/kernel.png. The web page's statistics section has a new
   chart of the spacing residual against both corrections, computed by `site.py`.
 - Two tests pin zeros near n = 10¹⁴ and n = 10¹⁶ to mpmath's `findroot` on `siegelz`.
 
@@ -3109,7 +3109,7 @@ Built:
   `table12(M)` is the dense view for tests.
 - `zubrilina.murmuration` computes dim S_k^new(N) once per level instead of once per
   (N, p) pair.
-- `plot_deep_levels` and docs/deep_levels.png.
+- `plot_deep_levels` and docs/img/deep_levels.png.
 
 Design notes:
 
@@ -3164,7 +3164,7 @@ certified too. That covers every zero behind the one- and two-level densities.
   (`selfdual.turing`, gamma shifts (1/2, 3/2), central order k), doubling the grid
   until complete, and bisects the intervals below T to 10⁻¹⁰.
 - `certify_family` over a process pool, `matches` against float zeros.
-- `plot_ecertified`, rendered to `docs/ecertified.png`.
+- `plot_ecertified`, rendered to `docs/img/ecertified.png`.
 
 Checks (21 tests in test_ecertified):
 
@@ -3240,7 +3240,7 @@ with the SO(even) and SO(odd) limits.
 - `pairs.Cheb2` and `_cheb2` did their tensor contractions with three-operand
   `einsum`, which numpy runs as one naive loop: 2.55 s per 150 × 160 evaluation and
   4.1 s per fit step. Two matmuls do the same in 1 ms and 1.5 ms (4e-12 apart).
-- `plot.plot_restricted`, rendered to `docs/restricted.png`.
+- `plot.plot_restricted`, rendered to `docs/img/restricted.png`.
 
 Checks (20 tests in test_restricted, 2 in test_elliptic):
 
@@ -3319,7 +3319,7 @@ d, and a stratified permutation test of Wachs's claim (arXiv:2603.04604) that
   |D*| ≥ |D|. `sha_test` builds strata (sign, half-octave of |d|) with or without n.
 - `profile`: x₁ minus its (sign, |d|) stratum mean, grouped by (sign, n) cells of at
   least 20 twists, against L(E_d, 1)·√|d|. `plot.plot_sha` draws it with the test
-  results, rendered to `docs/sha.png`.
+  results, rendered to `docs/img/sha.png`.
 
 Checks (28 tests in test_sha, 1 in test_plot):
 
@@ -3429,7 +3429,7 @@ Built:
 - `odlyzko.py`: parses Odlyzko's zero tables and recomputes them (`python -m
   zeta_explorer.odlyzko data/zeros5 --workers 15`).
 - `bogomolny.measure(..., segmented=True)` runs each chunk through `zeros_near`.
-- `plot_segmented` and docs/segmented.png.
+- `plot_segmented` and docs/img/segmented.png.
 - Small refactors the new window needed: `riemann_siegel.rs_series` (the remainder from
   a, z and the parity of N, with coefficients trimmed below 1e-18), `BandSum.empty` and
   `multieval.gram_offsets`. `gram.good_gram` reduces n₀ mod 2 first so indices near
@@ -3474,3 +3474,8 @@ test_plot):
 Next: one window near zero number 10²⁴, Gourdon's height (1.4·10¹¹ terms, about ten
 times 10²², so roughly 40 minutes); then the three-point function from the ratios
 conjecture.
+
+## 2026-12-23: a front page and an index
+
+The README had grown to 5,317 lines, so it is now a front page and the write-ups moved,
+unchanged, to 23 pages in `docs/` with an index. Figures moved to `docs/img/`.
