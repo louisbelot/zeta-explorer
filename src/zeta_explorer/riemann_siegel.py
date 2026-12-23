@@ -49,9 +49,13 @@ def rs_remainder(t: np.ndarray, corrections: int = 4) -> np.ndarray:
         raise ValueError(f"corrections must be in 0..{len(coeffs) - 1}")
     a = np.sqrt(t / TWO_PI)
     N = a.astype(np.int64)
-    z = a - N - 0.5
+    return rs_series(a, a - N - 0.5, N % 2 == 1, corrections)
+
+
+def rs_series(a: np.ndarray, z: np.ndarray, odd: np.ndarray, corrections: int = 4) -> np.ndarray:
+    coeffs = _trimmed()
     remainder = sum(np.polyval(coeffs[k], z) / a**k for k in range(corrections + 1))
-    return np.where(N % 2 == 1, 1.0, -1.0) / np.sqrt(a) * remainder
+    return np.where(odd, 1.0, -1.0) / np.sqrt(a) * remainder
 
 
 def _main_sum(t: np.ndarray, N: np.ndarray) -> np.ndarray:
@@ -79,6 +83,15 @@ _C_TERMS = (
     ((1, 128, 0, 2), (19, 24576, 4, 4), (11, 5898240, 8, 6), (1, 2038431744, 12, 8)),
 )
 _DEGREE = 90
+
+
+@functools.cache
+def _trimmed(eps: float = 1e-18) -> tuple[np.ndarray, ...]:
+    out = []
+    for c in rs_coefficients():
+        w = np.abs(c[::-1]) * 0.5 ** np.arange(len(c))
+        out.append(c[len(c) - 1 - np.flatnonzero(w > eps)[-1]:])
+    return tuple(out)
 
 
 @functools.cache
