@@ -3160,3 +3160,71 @@ def plot_conditional(pct: dict[str, Binned], cells: Binned, flat: float) -> Figu
         a.set_facecolor(SURFACE)
     fig.tight_layout()
     return fig
+
+
+def plot_segmented(tables: list[dict], cost: dict, pair: list[dict], spacing: dict) -> Figure:
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(2, 2, figsize=(12, 9), facecolor=SURFACE)
+    ax = axes[0, 0]
+    ax.axvspan(0, 10, color=GRID, zorder=0, label="truncation to 8 decimals")
+    bins = np.linspace(-15, 25, 81)
+    for t, color in zip(tables, (SERIES, ACCENT), strict=False):
+        ax.hist(np.asarray(t["diff"]) * 1e9, bins=bins, histtype="step", color=color,
+                linewidth=1.6, label=f"{t['label']}, max {t['max'] * 1e9:.1f}e-9")
+    ax.set_xlabel("γ (this repo) − γ (Odlyzko), units of 1e-9", color=INK)
+    ax.set_ylabel("zeros per bin", color=INK)
+    ax.set_title("10,000 zeros each, against Odlyzko's tables", color=INK, fontsize=11,
+                 loc="left")
+    ax.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="upper left")
+
+    ax = axes[0, 1]
+    terms = np.asarray(cost["terms"], dtype=float)
+    secs = np.asarray(cost["seconds"], dtype=float)
+    ax.plot(terms, secs, "o", color=INK, markersize=5)
+    ref = np.geomspace(terms.max() / 200, terms.max(), 50)
+    ax.plot(ref, secs[-1] * ref / terms[-1], color=SERIES, linewidth=1.2, linestyle="--",
+            label="proportional to the number of terms")
+    for x, y, lab in zip(terms, secs, cost["labels"], strict=True):
+        ax.annotate(lab, (x, y), textcoords="offset points", xytext=(-10, 7), fontsize=8.5,
+                    color=INK_SECONDARY, ha="right")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlabel("terms in the main sum, √(t/2π)", color=INK)
+    ax.set_ylabel(f"seconds per window, {cost['workers']} processes", color=INK)
+    ax.set_title("One streaming pass per window", color=INK, fontsize=11, loc="left")
+    ax.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="upper left")
+
+    ax = axes[1, 0]
+    ax.axhline(0, color=INK_SECONDARY, linewidth=0.8)
+    for p, color in zip(pair, (SERIES, ACCENT), strict=False):
+        ax.errorbar(p["mid"], p["residual"], yerr=p["err"], fmt="o", color=color,
+                    markersize=2.2, elinewidth=0.6, alpha=0.75,
+                    label=f"{p['label']}, {p['zeros']:,} zeros")
+        ax.plot(p["grid"], p["bk"], color=color, linewidth=1.8)
+    ax.set_xlim(0, 3)
+    ax.set_xlabel("u (mean spacings)", color=INK)
+    ax.set_ylabel("R₂(u) − 1 + (sin πu / πu)²", color=INK)
+    ax.set_title("Pair correlation minus Montgomery, lines Bogomolny-Keating", color=INK,
+                 fontsize=11, loc="left")
+    ax.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="lower right")
+
+    ax = axes[1, 1]
+    p = spacing
+    ax.axhline(0, color=INK_SECONDARY, linewidth=0.8)
+    ax.errorbar(p["s"], p["residual"], yerr=p["err"], fmt="o", color=INK, markersize=2.2,
+                elinewidth=0.7, ecolor=INK_SECONDARY, label=f"{p['zeros']:,} zeros")
+    ax.plot(p["sg"], p["bblm"], color=SERIES, linewidth=1.6, linestyle="--",
+            label="CUE to order 1/N² (Bogomolny et al.)")
+    ax.plot(p["sg"], p["bfm"], color=ACCENT, linewidth=1.8,
+            label=f"rescaled kernel, β = {p['beta']:.3f}")
+    ax.set_xlim(0, 3)
+    ax.set_xlabel("spacing s (mean spacings)", color=INK)
+    ax.set_ylabel("N_eff² (p(s) − p_GUE(s))", color=INK)
+    ax.set_title(f"{p['title']}, N_eff = {p['n_eff']:.2f}", color=INK, fontsize=11, loc="left")
+    ax.legend(frameon=False, fontsize=8.5, labelcolor=INK_SECONDARY, loc="upper right")
+    for ax in axes.ravel():
+        ax.set_facecolor(SURFACE)
+        _style(ax)
+    fig.tight_layout()
+    return fig

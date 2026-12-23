@@ -790,3 +790,23 @@ def test_plot_conditional(tmp_path):
     assert fig.axes[1].get_xscale() == "log"
     labels = [x.get_text() for x in fig.axes[0].get_legend().get_texts()]
     assert labels[2:] == ["raw", "local"]
+
+
+def test_plot_segmented(tmp_path):
+    from zeta_explorer.plot import plot_segmented
+
+    rng = np.random.default_rng(0)
+    tables = [{"label": f"10^{e}", "diff": rng.uniform(0, 1e-8, 500), "max": 1e-8}
+              for e in (21, 22)]
+    cost = {"terms": [1e8, 1e9, 1e10], "seconds": [2, 20, 200], "labels": ["a", "b", "c"],
+            "workers": 15}
+    u = np.linspace(0.01, 2.99, 150)
+    pair = [{"label": "10^20", "zeros": 1000, "mid": u, "residual": 0 * u, "err": 0 * u + 1e-3,
+             "grid": u, "bk": 0 * u}]
+    s = np.linspace(0.04, 2.96, 38)
+    spacing = {"title": "test", "zeros": 1000, "s": s, "residual": 0 * s, "err": 0 * s + 1e-2,
+               "sg": s, "bblm": 0 * s, "bfm": 0 * s, "beta": 1.1, "n_eff": 8.5}
+    fig = plot_segmented(tables, cost, pair, spacing)
+    fig.savefig(tmp_path / "segmented.png")
+    assert len(fig.axes) == 4
+    assert fig.axes[1].get_xscale() == "log"
