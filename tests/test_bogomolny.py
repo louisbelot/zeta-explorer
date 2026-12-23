@@ -121,6 +121,15 @@ def test_measure_small():
     assert len(m["gap_err"]) == len(widths)
 
 
+def test_measure_segmented_matches():
+    args = dict(chunk=5_000, u_max=2.0, bins=20, ells=(1, 4), workers=2)
+    a = bk.measure(10**6, 10_000, **args)
+    b = bk.measure(10**6, 10_000, segmented=True, **args)
+    assert a["zeros"] == b["zeros"]
+    assert b["density"] == pytest.approx(a["density"], abs=1e-12)
+    assert b["s2"] == pytest.approx(a["s2"], abs=1e-12)
+
+
 def test_q_constant():
     P = 10**6
     tail = (math.log(P) ** 2 + 2 * math.log(P) + 2) / P

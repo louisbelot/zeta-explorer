@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import functools
 import math
+import os
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 
@@ -12,6 +13,7 @@ from numpy.typing import ArrayLike
 
 from zeta_explorer.explicit import primes
 from zeta_explorer.multieval import zeros_fast
+from zeta_explorer.segmented import zeros_near
 from zeta_explorer.spacing import gue_spacing, pair_correlation
 
 TWO_PI = 2 * math.pi
@@ -190,9 +192,12 @@ def rz_spacing(s: ArrayLike, t: float, P: int = 10**6) -> np.ndarray:
     return gue_spacing(s) + spacing_correction(s, rz_beta(t, P)) / N**2
 
 
-def _chunk(args: tuple[int, int, float, int, np.ndarray]) -> dict:
+def _chunk(args: tuple[int, int, float, int, np.ndarray], workers: int = 0) -> dict:
     n_lo, n_hi, u_max, bins, ells = args
-    win, u = zeros_fast(n_lo, n_hi)
+    if workers:
+        win, u = zeros_near(n_lo, n_hi, workers=workers)
+    else:
+        win, u = zeros_fast(n_lo, n_hi)
     x = win.unfold(u)
     starts = int(np.count_nonzero(x <= x[-1] - u_max))
     gaps = np.histogram(np.diff(x), np.linspace(0, 4, round(4 * bins / u_max) + 1))[0]
@@ -220,12 +225,16 @@ def measure(
     bins: int = 150,
     ells: ArrayLike = (0.5, 1, 2, 4, 8, 16, 32),
     workers: int | None = None,
+    segmented: bool = False,
 ) -> dict:
     ells = np.asarray(ells, dtype=float)
     end = n0 + count
     jobs = [(n, min(n + chunk, end), u_max, bins, ells) for n in range(n0, end, chunk)]
-    with ProcessPoolExecutor(workers) as pool:
-        parts = list(pool.map(_chunk, jobs))
+    if segmented:
+        parts = [_chunk(job, workers or os.cpu_count()) for job in jobs]
+    else:
+        with ProcessPoolExecutor(workers) as pool:
+            parts = list(pool.map(_chunk, jobs))
     w = np.array([p["starts"] for p in parts], dtype=float)
     dens = np.array([p["density"] for p in parts])
     mean = w @ dens / w.sum()
