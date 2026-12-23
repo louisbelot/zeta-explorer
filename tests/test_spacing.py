@@ -152,6 +152,16 @@ def test_gram_blocks_borrow_zeros_from_the_previous_block():
     assert np.abs(f(z)).max() < 1e-12
 
 
+def test_gram_blocks_borrow_from_two_blocks_back():
+    roots = np.array([0.5, 1.5, 2.2, 2.5, 2.8, 3.5, 6.5, 7.5, 8.5, 9.5])
+
+    def f(t):
+        return np.prod(np.subtract.outer(np.atleast_1d(t), roots), axis=-1)
+
+    z = gram_block_zeros(np.arange(11.0), 0, f, f)
+    assert z == pytest.approx(roots, abs=1e-10)
+
+
 def test_gram_blocks_missing_zeros_raise():
     f = lambda t: _rosser_counterexample(t, extra=False)  # noqa: E731
     with pytest.raises(RuntimeError):

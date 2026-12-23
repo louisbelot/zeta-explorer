@@ -40,21 +40,27 @@ def gram_block_zeros(
     while i < len(blocks):
         j, k = blocks[i]
         found = _bracket_changes(g, z, j, k, sample, max_level)
-        if found is None and spans:
-            j = spans.pop()[0]
-            found = _bracket_changes(g, z, j, k, sample, max_level)
-        merged = 0
-        while found is None and merged < max_merge and i + 1 < len(blocks):
-            i += 1
-            merged += 1
-            k = blocks[i][1]
-            found = _bracket_changes(g, z, j, k, sample, max_level)
+        back = ahead = 0
         if found is None:
-            raise RuntimeError(f"Gram blocks in [{n0 + j}, {n0 + k}) are missing zeros")
+            for back, ahead in _merges(len(spans), len(blocks) - 1 - i, max_merge):
+                j = spans[-back][0] if back else blocks[i][0]
+                k = blocks[i + ahead][1]
+                if (found := _bracket_changes(g, z, j, k, sample, max_level)) is not None:
+                    break
+            else:
+                raise RuntimeError(f"Gram blocks in [{n0 + j}, {n0 + k}) are missing zeros")
+        del spans[len(spans) - back:]
         spans.append((j, k, found))
-        i += 1
+        i += ahead + 1
     a, b, fa, fb = (np.concatenate(x) for x in zip(*(f for _, _, f in spans), strict=True))
     return illinois_many(refine, a, b, fa, fb, rtol, atol=atol)
+
+
+def _merges(behind: int, ahead: int, limit: int):
+    for size in range(1, 2 * limit + 1):
+        for back in range(min(size, behind, limit), -1, -1):
+            if size - back <= min(ahead, limit):
+                yield back, size - back
 
 
 def _bracket_changes(
