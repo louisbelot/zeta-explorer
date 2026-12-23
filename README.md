@@ -17,7 +17,9 @@ pairs (the near misses that bound the de Bruijn-Newman constant), and checks the
 value distribution of log|ζ(1/2 + it)| against random unitary matrices. A
 simplified Odlyzko-Schönhage evaluator (one nonuniform FFT per window, then
 band-limited interpolation) makes Z cost 2.6 μs per point at any height and
-reproduces Odlyzko's published zeros near the 10¹²th zero to 3e-9. Hiary's
+reproduces Odlyzko's published zeros near the 10¹²th zero to 3e-9. A streaming
+version that never holds the whole sum recomputes his tables near zero number 10²¹ and
+10²² to 2e-8, in 76 s and 242 s on 15 processes. Hiary's
 FFT-free alternative is here too, with its T^(1/4) cost per point measured.
 
 The same machinery extends to Dirichlet L-functions: characters with LMFDB's
@@ -578,6 +580,80 @@ kept as double-double pairs (Knuth's two-sum) and only rounded at the end. The
 result is bit-for-bit the same array as before. At t₀ = 10¹² + 500 it takes 0.32 s
 instead of 2.22 s (33,776 primes up to 398,942 instead of every n).
 
+### Streaming the main sum: zeros near 10²²
+
+![Differences from Odlyzko's tables near 10²¹ and 10²², cost per window against the number of terms, pair correlation near 10²⁰ and 10²², and spacings near 10²⁰](docs/segmented.png)
+
+`ZWindow` holds every coefficient b_n at once. Near zero number 10²⁰ that is 1.56·10⁹
+complex numbers, 25 GB before the NUFFT grid, so 10¹⁶ was as high as it went.
+`segmented.py` follows what Odlyzko and Schönhage actually did and never forms the
+whole sum.
+
+Cut 1 ≤ n ≤ N into blocks [n₀, n₀ + L) with L ≤ n₀/W. With c the block's center and
+d = log(n/c), so |d| ≤ L/(2n₀) ≤ 1/(2W):
+
+```
+Σ_block b_n e^(−iu log n) = e^(−iu log c) Σ_r (−iu)^r/r! μ_r,    μ_r = Σ_block b_n d^r
+```
+
+The series converges like (U/2W)^r/r! for |u| ≤ U, so each block is replaced by R
+moments and the grid values come from R nonuniform FFTs over the block centers. With W =
+max(8U, N/8192) a window of 10⁴ zeros near 10²⁰ needs R = 7 and 2.0·10⁶ blocks for
+1.56·10⁹ terms; near 10²² it is R = 6 and 1.9·10⁷ blocks for 1.48·10¹⁰ terms. Workers
+take slices of n, keep at most 16,384 terms at a time and send back only their R grid
+arrays.
+
+The hard part is the phase. At t₀ = 1.37·10²¹ and n near 10¹⁰, t₀ log n/2π is about
+5·10²¹ turns and the fraction is all that matters, so doubles are useless and one mpmath
+call per n (10¹⁰ of them) is far too slow. Inside a block,
+
+```
+t₀ log(n₀ + j)/2π = t₀ log n₀/2π + Σ_k (−1)^(k+1) t₀ j^k / (2π k n₀^k)
+```
+
+and only the first few coefficients are larger than 2⁻⁸ for j < L: k ≤ 3 at 10²². Those
+are computed once per block in ball arithmetic (python-flint), reduced mod 1, and stored
+as fixed-point fractions split into 32-bit limbs. Horner's rule in j then runs on uint64
+arrays with explicit carries, exactly mod 1, for all L values of j at once; the bits
+needed are 3·log₂L + 64, four limbs. The tail k > 3 is small enough for doubles. Against
+mpmath at 50 digits the phases are within 3e-16 turns at t₀ = 1.37·10²¹, for blocks from
+n₀ = 5 to 1.4·10¹⁰.
+
+`odlyzko.py` reads his tables and recomputes them. Near zero number 10²¹ (4.79·10⁹ terms)
+one window of 10,010 zeros takes 76 s on 15 processes; near 10²² (1.48·10¹⁰ terms) it
+takes 242 s. Every one of the 10,000 zeros in each table is found with the same number,
+and the largest differences are 1.98e-8 and 1.94e-8. 84% of the differences fall in
+[0, 1e-8), so his eight decimals look truncated rather than rounded (top left). The rest
+is not ours: a second run at 10²¹ with a different center, 3x oversampling and a tolerance
+of 1e-14 agrees with the first to 1.8e-10. His files promise 1e-6.
+
+```
+python -m zeta_explorer.odlyzko data/zeros5 --workers 15
+zeros 10,000,000,000,000,000,000,001 to 10,000,000,000,000,000,010,000
+14,771,211,197 terms in 304.3 s
+max |ours - table| 1.94e-08, in [0, 1e-8): 84.0%
+```
+
+(Wall time varies between runs; the first one took 242 s.)
+
+(zeros4 and zeros5 are the 10²¹ and 10²² files from Odlyzko's
+[tables page](https://www-users.cse.umn.edu/~odlyzko/zeta_tables/); put them in `data/`.)
+
+The cost is linear in the number of terms from 10¹⁸ up (top right), and the same blocks
+make lower heights cheaper too: 20,000 zeros near 10¹⁶ take 6.3 s in one process against
+32.2 s for `zeros_fast`, because the NUFFT runs over 7.6·10⁴ block centers instead of
+1.76·10⁷ terms.
+
+Going up exposed a weakness in the Gram block finder. The Gram interval from
+g(10²⁰ + 126,977) to the next Gram point holds three zeros 0.057 apart, and the Gram block
+that starts two points later has none. The finder used to borrow from one block back only, then fail. It now
+tries every union of up to four blocks behind and four ahead, smallest first.
+
+With that, `bogomolny.measure(..., segmented=True)` took 9,999,963 zeros near 10²⁰
+in 40 minutes and 1,999,996 near 10²² in 51 minutes on 14 processes. The residuals from
+GUE keep following the Bogomolny-Keating corrections that far up (bottom row, and the
+10²⁰ and 10²² rows in the tables of the next two sections).
+
 ### Hiary's amortized method
 
 ![Cost per point of the direct sum, Hiary's BLFI and the NUFFT window](docs/blfi.png)
@@ -813,6 +889,8 @@ agree with `zeros_fast` to 1.6·10⁻¹³ and 1.3·10⁻¹⁴, and both are now 
 | n = 10¹² | 9,999,971 | 5.63 | 1.120 | 3941 | 2375 | 264 |
 | n = 10¹⁴ | 3,999,997 | 6.65 | 1.102 | 1183 | 562 | 210 |
 | n = 10¹⁶ | 9,999,976 | 7.68 | 1.088 | 1481 | 502 | 155 |
+| n = 10²⁰ | 9,999,963 | 9.74 | 1.070 | 769 | 231 | 135 |
+| n = 10²² | 1,999,996 | 10.78 | 1.063 | 268 | 172 | 163 |
 
 The CUE correction is worse than nothing at 10⁶ and 10⁹ because its peak sits to the
 right of the data (s = 1.2 against 1.05 at 10⁶); the stretch moves it back. At 10¹⁶ the rescaled kernel is at
@@ -839,6 +917,11 @@ about 0.0005):
 | n = 10¹² | 24.5 | −0.00561 | −0.00561 |
 | n = 10¹⁴ | 28.9 | −0.00435 | −0.00430 |
 | n = 10¹⁶ | 33.4 | −0.00329 | −0.00337 |
+| n = 10²⁰ | 42.3 | −0.00210 | −0.00221 |
+| n = 10²² | 46.8 | −0.00150 | −0.00184 |
+
+The last two rows come from the streaming evaluator below; their standard errors are
+0.00034 and 0.00075 (the 10²² run has only 2·10⁶ zeros).
 
 The dotted leading-order line 4Λ⟨sin²πu⟩/L² only meets the curve near 10¹⁶; below that
 the L⁻³ term pulls it down by a factor of 2.5 at 10⁶.
@@ -855,11 +938,14 @@ at 10⁶, where they reach 0.0025 at ℓ = 32):
 | n = 10¹² | 0.4534 | 0.4988 | 0.5061 | 0.4456 | 0.5061 / 0.4456 |
 | n = 10¹⁴ | 0.4583 | 0.5058 | 0.5290 | 0.4663 | 0.5292 / 0.4663 |
 | n = 10¹⁶ | 0.4624 | 0.5112 | 0.5431 | 0.5083 | 0.5431 / 0.5083 |
+| n = 10²⁰ | 0.4684 | 0.5191 | 0.5609 | 0.5516 | 0.5609 / 0.5516 |
+| n = 10²² | 0.4708 | 0.5224 | 0.5667 | 0.5685 | 0.5667 / 0.5685 |
 | GUE | 0.4863 | 0.5567 | 0.6269 | 0.6972 | |
 
 From 10⁹ up every one of the seven window lengths (0.5 to 32) is within 2·10⁻⁴ of the
-prediction. At 10⁶ the largest gaps are 7·10⁻⁴ at ℓ = 8 and 0.0026 at ℓ = 32, each about
-one standard error.
+prediction, 10²² included. At 10²² Σ² is still rising at ℓ = 32 (the shortest prime
+period there is 68 mean spacings). At 10⁶ the largest gaps are 7·10⁻⁴ at ℓ = 8 and
+0.0026 at ℓ = 32, each about one standard error.
 
 ### The explicit formula
 
