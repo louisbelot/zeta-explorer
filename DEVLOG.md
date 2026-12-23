@@ -3410,3 +3410,67 @@ d ≡ 0 mod 4.
 Next: replace Λ(1) by the hybrid model's Z_X directly (characteristic polynomials
 of reduced size, as in the Gonek-Hughes-Keating moment conjecture) and see whether
 the top decile closes; the conditional law of the second zero.
+
+## 2026-12-22: Streaming Odlyzko-Schönhage, zeros near 10^21 and 10^22
+
+Built:
+
+- `segmented.py`: `SegmentedWindow(t0, u_lo, u_hi, workers=...)` is a `ZWindow` whose
+  main sum is never held in memory. 1 ≤ n ≤ N is cut into blocks [n₀, n₀ + L) with
+  L ≤ n₀/W, W = max(8U, N/8192). Each block becomes R moments μ_r = Σ b_n log(n/c)^r
+  about its center c, and the band-limited grid is Σ_r (−iu)^r/r! G_r(u) with G_r one
+  NUFFT over the block centers. Workers take slices of n and return only their R arrays.
+- Phases t₀ log n/2π mod 1: per block, the Taylor coefficients in j that exceed 2⁻⁸ are
+  computed in python-flint ball arithmetic, reduced mod 1 and stored as 32-bit limbs; a
+  vectorized Horner on uint64 with carries evaluates them exactly mod 1 for every j in the
+  block (`plan`, `anchors`, `horner`, `phase`). The smaller terms go through doubles.
+- `zeros_near(n_lo, n_hi)`: zeros by Gram blocks around the exact Gram point
+  `gram_exact((n_lo + n_hi)//2)`, with offsets from an integer center.
+- `odlyzko.py`: parses Odlyzko's zero tables and recomputes them (`python -m
+  zeta_explorer.odlyzko data/zeros5 --workers 15`).
+- `bogomolny.measure(..., segmented=True)` runs each chunk through `zeros_near`.
+- `plot_segmented` and docs/segmented.png.
+- Small refactors the new window needed: `riemann_siegel.rs_series` (the remainder from
+  a, z and the parity of N, with coefficients trimmed below 1e-18), `BandSum.empty` and
+  `multieval.gram_offsets`. `gram.good_gram` reduces n₀ mod 2 first so indices near
+  10²² don't overflow int64.
+
+Design notes:
+
+- The block expansion converges like (U/2W)^r/r!. With W ≥ 8U, R stays between 6 and 11
+  from 10¹⁶ to 10²², and the NUFFT runs over 7.6·10⁴ centers at 10¹⁶, 2.0·10⁶ at 10²⁰ and
+  1.9·10⁷ at 10²², about 770 terms per center at the top.
+- Bits for the exact part: reduced degree k times log₂L plus 64. At 10²² that is a cubic
+  in j and four limbs. Only the top two limbs are turned into a double.
+- The Gram block finder used to borrow from one block back, then extend forward. Near
+  n = 10²⁰ + 126,977 one Gram interval holds three zeros (gaps 0.057) and the block two
+  points later has none, so it failed. `_merges` now yields every (back, ahead) pair up to
+  four each way, smallest union first.
+- This work was started on 2026-12-16 and left uncommitted by an interrupted run; I
+  reviewed it, kept it and finished it today.
+
+Checks (34 new tests in test_segmented, test_odlyzko, test_spacing, test_bogomolny,
+test_plot):
+
+- Multi-limb Horner against Python integers mod 2^128; phases against mpmath within 3e-16
+  turns for t₀ up to 1.37·10²¹ and n₀ up to 1.4·10¹⁰; block moments against the direct
+  block sum to 1e-12; the window against `ZWindow` (3e-12 at 10⁶, 10¹⁰, 10¹²), against
+  `siegelz`, across a jump in N, and with one versus two workers; `gram_exact(10**22)`;
+  zeros near 10¹² against Odlyzko and near 10¹⁶ against an mpmath root.
+- Odlyzko's tables: all 10,000 zeros from 10²¹ + 1 and from 10²² + 1, max difference
+  1.98e-8 and 1.94e-8, RMS 6.5e-9, 84% of differences in [0, 1e-8): his eight decimals are
+  truncated. A second 10²¹ run with another center, oversample 3 and tol 1e-14 agrees with
+  the first to 1.8e-10.
+- Timing, 10⁴ zeros per window on 15 processes: 2.4 s at 10¹⁴, 2.9 s at 10¹⁶, 6.0 s at
+  10¹⁸, 32.0 s at 10²⁰, 75.8 s at 10²¹ (4.79·10⁹ terms), 241.7 s at 10²² (1.48·10¹⁰).
+  20,000 zeros near 10¹⁶ in one process: 6.3 s, against 32.2 s for `zeros_fast`.
+- Production with `measure(segmented=True)` on 14 processes: 9,999,963 zeros near 10²⁰
+  in 2403 s and 1,999,996 near 10²² in 3078 s. Spacing χ² over 150 bins (GUE / CUE to
+  1/N² / rescaled kernel): 769 / 231 / 135 at 10²⁰ (N_eff 9.74), 268 / 172 / 163 at 10²²
+  (N_eff 10.78). Pair correlation mean residual on 0.3 < u < 0.9, data / Bogomolny-Keating:
+  −0.00210 / −0.00221 (se 0.00034) and −0.00150 / −0.00184 (se 0.00075). Σ²(ℓ) within 2e-4
+  of the Bogomolny-Keating integral at all seven ℓ at both heights.
+
+Next: one window near zero number 10²⁴, Gourdon's height (1.4·10¹¹ terms, about ten
+times 10²², so roughly 40 minutes); then the three-point function from the ratios
+conjecture.
